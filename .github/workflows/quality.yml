@@ -29,6 +29,15 @@ jobs:
       - run: npm run verify
       - run: npm run build
       - run: npx playwright install --with-deps chromium firefox webkit
+      - name: Start Linux audio output for real Web Audio tests
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pulseaudio pulseaudio-utils
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=metronome_ci rate=48000
+          pactl set-default-sink metronome_ci
+          pactl info
+          pactl list short sinks
       - run: npm run test:e2e
       - name: Save coverage and browser evidence
         if: ${{ !cancelled() }}

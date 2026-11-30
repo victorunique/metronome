@@ -3,7 +3,8 @@ const remote = process.env.PLAYWRIGHT_BASE_URL;
 export default defineConfig({
   testDir: './tests/e2e',
   fullyParallel: false,
-  workers: process.env.CI ? 2 : 1,
+  // Audio clocks need a stable CPU budget on shared CI runners.
+  workers: 1,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   timeout: 30_000,
