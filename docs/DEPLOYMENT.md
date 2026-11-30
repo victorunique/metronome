@@ -18,6 +18,8 @@ GitHub Actions 同时执行上述检查和完整 Playwright 测试，保存覆�
 
 源代码仓库：[victorunique/metronome](https://github.com/victorunique/metronome)。仓库为私有，Cloudflare GitHub App 必须具有该仓库读取权限。网站访问权限与仓库私有性相互独立。
 
+本次 Cloudflare 项目名为 `metronome`，分配的站点地址为 [metronome-2iw.pages.dev](https://metronome-2iw.pages.dev)。实际上线验证见发布记录。
+
 ## 2. Cloudflare 项目设置
 
 | 项目 | 值 |
