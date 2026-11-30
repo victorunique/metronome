@@ -65,7 +65,7 @@ npm run test:e2e
 PLAYWRIGHT_BASE_URL=https://metronome.maxithome.com npm run test:e2e
 ```
 
-本地快照（生成文件，不提交）：`artifacts/v1.1-local-e2e.json`、`artifacts/v1.1-coverage.json`、`artifacts/v1.1-audio-measurements.json`。HTML 为 `playwright-report/index.html`，JSON 为 `test-results/results.json`。音量测量作为 E2E attachment 保存。CI 使用 PulseAudio 虚拟输出，完整报告保存 14 天。
+本地快照（生成文件，不提交）：`artifacts/v1.1-local-e2e.json`、`artifacts/v1.1-coverage.json`、`artifacts/v1.1-audio-measurements.json`。HTML 为 `playwright-report/index.html`，JSON 为 `test-results/results.json`。音量测量作为 E2E attachment 保存。CI 对 Chromium／Firefox 使用 PulseAudio 虚拟输出，对 Linux WebKit 使用同步 GStreamer fakeaudiosink，完整报告保存 14 天。
 
 ## 手势边界复查
 
@@ -86,3 +86,5 @@ PLAYWRIGHT_BASE_URL=https://metronome.maxithome.com npm run test:e2e
 首轮 Linux CI [46388091292](https://github.com/victorunique/metronome/actions/runs/46388091292) 为 107/108 通过：WebKit 休止三连音触发调度中断保护。未删除该用例或放宽时间断言；调度提前量由 100ms 增至 200ms，新增 150ms 定时器延迟回归，并重跑完整 CI。
 
 Cloudflare 共享构建机上，两条包含大量连续 DOM 操作的集成场景超过默认 5 秒测试预算；改为最多两个 Vitest worker、每场景 15 秒预算，保留全部交互和断言。该预算是测试执行资源设置，不改变应用响应目标。
+
+第二轮 CI [46389276125](https://github.com/victorunique/metronome/actions/runs/46389276125) 的 tick 诊断显示 JS 回调间隔正常，音频时钟却固定在 0.653061 秒后跳进，故增大提前量未解决根因。改用 WebKit 官方测试机器人采用的同步 fakeaudiosink，完整 AudioContext、节点、离线渲染和全部断言保留。两次失败均保留记录。

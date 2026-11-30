@@ -67,3 +67,10 @@ Playwright 的 WebKit 和手机模拟视口不是实体 iPhone；自动化声音
 ## 调度余量
 
 每 25ms 补充未来 200ms 事件（由初始 100ms 调整）。Linux WebKit 的休止三连音测试暴露了提前量耗尽后的中断保护；增加余量并验证 150ms 定时器延迟下仍按原定音频时刻排程。结构／音色更新仍取消和重排未来节点，真正漏拍仍停止，不补播。
+
+
+## Linux CI 音频输出
+
+诊断发现 WebKit 在 PulseAudio 虚拟输出下 `currentTime` 固定于 0.653061 秒约 0.4–0.7 秒，然后跳进；期间 JS 定时器正常运行。增加排程余量不能修复音频设备时钟本身。CI 对 GStreamer 使用 `GST_PLUGIN_FEATURE_RANK=fakeaudiosink:max`，保留同步时钟；Chromium／Firefox 继续使用 PulseAudio。应用不注入任何无声保活音或修改真实设备输出。
+
+[fakeaudiosink 官方文档](https://gstreamer.freedesktop.org/documentation/debugutilsbad/fakeaudiosink.html) 明确用于无音频硬件的 CI，默认 sync=true；[WebKit 测试机器人配置](https://bugs.webkit.org/show_bug.cgi?id=253085) 使用相同 rank。类似的静音／PulseAudio underrun 历史见 [WebKit 296843](https://bugs.webkit.org/show_bug.cgi?id=296843)，但不据此声称本次已确诊为同一上游缺陷。

@@ -88,7 +88,7 @@ npm run test:e2e
 npx playwright show-report
 ```
 
-Linux 上首次安装浏览器可使用 `npx playwright install --with-deps chromium firefox webkit`。音频测试还需要可用的系统音频输出：无声卡的 CI 已配置 PulseAudio null sink，并串行运行浏览器，保留真实 Web Audio 时钟与节点。没有将音频 API 换成 mock，也没有跳过音频场景。虚拟输出配置参见 [PulseAudio 官方模块文档](https://www.freedesktop.org/projects/pulseaudio/Documentation/User/Modules/)。
+Linux 上首次安装浏览器可使用 `npx playwright install --with-deps chromium firefox webkit`。音频测试还需要稳定的系统音频输出：无声卡的 CI 为 Chromium／Firefox 配置 PulseAudio null sink，为 Linux WebKit 配置默认 sync=true 的 GStreamer fakeaudiosink，并串行运行浏览器，保留真实 Web Audio 时钟与节点。没有将音频 API 换成 mock，也没有跳过音频场景。虚拟输出配置参见 [PulseAudio 官方模块文档](https://www.freedesktop.org/projects/pulseaudio/Documentation/User/Modules/)。
 
 | 路径 | 内容 |
 |---|---|

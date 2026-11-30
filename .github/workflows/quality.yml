@@ -32,13 +32,19 @@ jobs:
       - name: Start Linux audio output for real Web Audio tests
         run: |
           sudo apt-get update
-          sudo apt-get install -y pulseaudio pulseaudio-utils
+          sudo apt-get install -y pulseaudio pulseaudio-utils gstreamer1.0-tools gstreamer1.0-plugins-bad
           pulseaudio --start --exit-idle-time=-1
           pactl load-module module-null-sink sink_name=metronome_ci rate=48000
           pactl set-default-sink metronome_ci
           pactl info
           pactl list short sinks
-      - run: npm run test:e2e
+          gst-inspect-1.0 fakeaudiosink
+      - name: Run browser tests with clock-synchronised Linux output
+        run: npm run test:e2e
+        env:
+          # Same sink ranking used by WebKit's own headless test bots.
+          # Web Audio nodes and rendering stay real; only the hardware sink is virtual.
+          GST_PLUGIN_FEATURE_RANK: fakeaudiosink:max
       - name: Save coverage and browser evidence
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v5
