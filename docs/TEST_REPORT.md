@@ -10,11 +10,11 @@ Node.js 22.23.5；Playwright 1.65.1。2026-11-30 09:06:15 UTC 开始的完整浏
 |---|---|
 | TypeScript / Vite 生产构建 | 通过 |
 | Prettier 格式检查 / git diff --check | 通过 |
-| 单元测试 | 101 通过 |
+| 单元测试 | 102 通过 |
 | 组件／系统集成测试 | 14 通过 |
 | Playwright E2E | 18 场景 × 6 配置 = 108 通过 |
-| 语句 / 分支覆盖率 | 98.12% / 93.16% |
-| 函数 / 行覆盖率 | 96.41% / 99.06% |
+| 语句 / 分支覆盖率 | 98.14% / 93.20% |
+| 函数 / 行覆盖率 | 96.41% / 99.07% |
 | axe 自动扫描 | 六配置主屏与 Sound 面板无扫描违规 |
 
 覆盖率范围 `src/**/*.{ts,tsx}`，排除挂载入口；门槛语句 80%、分支 70%、函数 80%、行 80%。浏览器配置为 Chromium、Firefox、WebKit 桌面，以及 Pixel 7、iPhone 13、iPad 模拟。没有用音频 mock 替代 E2E 中真实 AudioContext。
@@ -36,7 +36,7 @@ Node.js 22.23.5；Playwright 1.65.1。2026-11-30 09:06:15 UTC 开始的完整浏
 | 帮助、重置、减少动态效果 | controls / app | 面板焦点恢复、Escape、重置取消及确认、快捷键禁用 |
 | 离线使用 | 本地音色与设置 | 已加载页面断网后可练习；不承诺离线冷启动 |
 
-`tests/unit/`、`tests/integration/`、`tests/e2e/` 为实际测试位置。115 项单元／集成测试均覆盖当前实现；覆盖率不作为声音主观品质的替代。
+`tests/unit/`、`tests/integration/`、`tests/e2e/` 为实际测试位置。116 项单元／集成测试均覆盖当前实现；覆盖率不作为声音主观品质的替代。
 
 ## 音频测量
 
@@ -66,6 +66,10 @@ PLAYWRIGHT_BASE_URL=https://metronome.maxithome.com npm run test:e2e
 ```
 
 本地快照（生成文件，不提交）：`artifacts/v1.1-local-e2e.json`、`artifacts/v1.1-coverage.json`、`artifacts/v1.1-audio-measurements.json`。HTML 为 `playwright-report/index.html`，JSON 为 `test-results/results.json`。音量测量作为 E2E attachment 保存。CI 使用 PulseAudio 虚拟输出，完整报告保存 14 天。
+
+## 手势边界复查
+
+补充修复穿过转盘中心后的首个角度跳变；退出死区时重新锚定，保持现有 BPM。按住 ± 到达 20/300 后清理重复计时器，避免浏览器禁用按钮后遗漏 pointerup。两者均有单元回归断言。
 
 ## 尚未验证的物理层
 

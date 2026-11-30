@@ -21,6 +21,10 @@ function StepButton({
   };
   const step = () => {
     const next = clampTempo(latest.current.value + direction);
+    if (next === latest.current.value) {
+      clear();
+      return;
+    }
     latest.current.value = next;
     latest.current.onChange(next);
   };
@@ -71,7 +75,8 @@ export function TempoDial({
   const rotary = useRef(new RotaryGesture());
   const pointer = useRef<number | null>(null),
     frame = useRef(0),
-    queued = useRef<number | null>(null);
+    queued = useRef<number | null>(null),
+    crossedCentre = useRef(false);
   const callback = useRef(onChange);
   callback.current = onChange;
   const [dragging, setDragging] = useState(false);
@@ -123,6 +128,7 @@ export function TempoDial({
             if (pointer.current !== null || !e.isPrimary || e.button !== 0 || p.radius < 0.5) return;
             e.preventDefault();
             pointer.current = e.pointerId;
+            crossedCentre.current = false;
             rotary.current.begin(p.angle, value);
             e.currentTarget.setPointerCapture(e.pointerId);
             setDragging(true);
@@ -131,7 +137,12 @@ export function TempoDial({
             if (pointer.current !== e.pointerId) return;
             const p = position(e);
             if (p.radius < 0.35) {
+              crossedCentre.current = true;
+              return;
+            }
+            if (crossedCentre.current) {
               rotary.current.reanchor(p.angle);
+              crossedCentre.current = false;
               return;
             }
             queued.current = rotary.current.move(p.angle);

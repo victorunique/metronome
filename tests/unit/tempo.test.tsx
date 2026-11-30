@@ -121,9 +121,28 @@ it('captures a single rotary pointer, coalesces moves, flushes on cancel and ign
   expect(change).toHaveBeenCalledTimes(calls);
   fireEvent.pointerDown(dial, { pointerId: 3, isPrimary: true, button: 0, clientX: 250, clientY: 140 });
   fireEvent.pointerMove(dial, { pointerId: 3, clientX: 141, clientY: 140 });
+  fireEvent.pointerMove(dial, { pointerId: 3, clientX: 30, clientY: 140 });
+  act(() => vi.advanceTimersByTime(32));
+  expect(change).toHaveBeenCalledTimes(calls);
   fireEvent.pointerUp(dial, { pointerId: 3 });
   fireEvent.lostPointerCapture(dial, { pointerId: 3 });
   fireEvent(window, new Event('blur'));
   unmount();
   expect(vi.getTimerCount()).toBe(0);
+});
+
+it('stops hold repetition at a tempo limit without waiting for another pointer event', () => {
+  vi.useFakeTimers();
+  const change = vi.fn();
+  const { unmount } = render(<TempoDial value={299} unit="Crotchet" onChange={change} />);
+  fireEvent.pointerDown(screen.getByRole('button', { name: 'Increase tempo' }), {
+    pointerId: 1,
+    isPrimary: true,
+    button: 0,
+  });
+  act(() => vi.advanceTimersByTime(1000));
+  expect(change).toHaveBeenCalledTimes(1);
+  expect(change).toHaveBeenLastCalledWith(300);
+  expect(vi.getTimerCount()).toBe(0);
+  unmount();
 });
