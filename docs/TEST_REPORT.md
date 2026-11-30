@@ -81,7 +81,15 @@ PLAYWRIGHT_BASE_URL=https://metronome.maxithome.com npm run test:e2e
 
 ## 云端及线上发布
 
-本地自动化已通过。GitHub Actions、Cloudflare Git 构建与部署后的验证记录将在本次发布完成后补入 [发布记录](RELEASE.md)。
+最终功能验证提交：`8021439662284d15930ced733de9d7f8d2d7a6ab`。
+
+- Linux CI：[46390579771](https://github.com/victorunique/metronome/actions/runs/46390579771) **success**，117 项单元／集成与 108 项浏览器测试全部通过，0 跳过、0 不稳定重试；浏览器阶段 303.0 秒，于 09:33:20 UTC 完成。
+- 最终 Cloudflare 预览：108 项一次通过，09:27:02 UTC 开始，耗时 138.0 秒。
+- 正式域名 [metronome.maxithome.com](https://metronome.maxithome.com)：**108 项一次通过**，0 失败、0 跳过、0 不稳定重试；开始 `2026-11-30T09:35:33.910Z`，耗时 **140.6 秒**。
+- Cloudflare 生产部署：`e5f69adc-0124-4b4f-9203-6f941a7e519a`，触发来源 `github:push`，09:34:37 UTC 成功；自行完成 117 项单元／集成检查、覆盖率及构建。
+- 本地线上证据：`artifacts/v1.1-production-e2e.json`；CI 下载快照：`artifacts/v1.1-ci/`。构建与回滚细节见 [发布记录](RELEASE.md)。
+
+以下保留发现问题和修复过程，最终结论以上述成功运行与线上复验为准。
 
 首轮 Linux CI [46388091292](https://github.com/victorunique/metronome/actions/runs/46388091292) 为 107/108 通过：WebKit 休止三连音触发调度中断保护。未删除该用例或放宽时间断言；调度提前量由 100ms 增至 200ms，新增 150ms 定时器延迟回归，并重跑完整 CI。
 

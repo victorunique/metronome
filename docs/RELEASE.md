@@ -1,10 +1,36 @@
-# Metronome V1.1 发布记录
+# Metronome V1.1 GA 发布记录
 
-日期：2026-11-30。功能已实现，本地 117 项单元／集成与 108 项浏览器测试通过。
+日期：2026-11-30。V1.1 已通过 GitHub → Cloudflare 自动构建正式上线。
 
-新增手机／平板布局、可编辑节拍块、旋转速度盘与 Tap tempo、十种校准音色、休止节奏型、峰值保护及 v1 设置迁移。正式入口继续使用 [metronome.maxithome.com](https://metronome.maxithome.com)。
+**正式入口：[metronome.maxithome.com](https://metronome.maxithome.com)** · [Pages 备用入口](https://metronome-2iw.pages.dev)
 
-本次按功能分支预览 → 云端检查 → main 推送发布进行；全部部署由 Cloudflare 拉取 GitHub 源码并自行构建。具体部署 SHA、CI 和线上复验结果待本次发布完成后记录。
+新增手机／平板布局、可编辑节拍块、旋转速度盘与 Tap tempo、十种校准音色、休止节奏型、峰值保护及 v1 设置迁移。Click 同条件数字输出 RMS 比旧版提高约 12.2dB；用户已实测反馈“音量与操作正常”。
+
+| 项目 | 记录 |
+|---|---|
+| Repository | victorunique/metronome |
+| Production branch | main |
+| Cloudflare project | metronome |
+| Build command / output | npm run build:cloudflare / dist |
+| 最终功能验证提交 | 8021439662284d15930ced733de9d7f8d2d7a6ab |
+| 功能验证生产部署 | e5f69adc-0124-4b4f-9203-6f941a7e519a |
+| 独立部署地址 | https://e5f69adc.metronome-2iw.pages.dev |
+| 触发来源 | github:push |
+| 成功部署时间 | 2026-11-30 09:34:37 UTC |
+| 自动测试 | 103 单元 + 14 集成 + 108 E2E 全部通过 |
+| 覆盖率 | 行 99.08%、分支 93.20% |
+| Linux CI | [success](https://github.com/victorunique/metronome/actions/runs/46390579771)，108 E2E 无跳过／重试 |
+| 正式域名复验 | 2026-11-30T09:35:33.910Z 开始，108 项全部通过，耗时 140.6 秒 |
+
+Cloudflare 拉取 GitHub 源码，运行类型检查、117 项单元／集成测试及覆盖率门槛后构建发布；没有上传本地 dist。GitHub Actions 保留三引擎、六配置的完整浏览器测试。
+
+收尾提交仅整理本次验证证据，不改变上述经过测试的应用逻辑。正式域名指向最新成功的 main 部署；独立部署地址保留功能验证基线。后续 `git push origin main` 继续自动触发 Cloudflare 安装、验证、构建和发布。
+
+- [测试报告与音频测量](TEST_REPORT.md)
+- [部署、重新连接与回滚说明](DEPLOYMENT.md)
+- [V1.1 设计与交互规范](V1.1_DESIGN.md)
+
+用户设备反馈不等同全机型或声压／蓝牙测量；具体范围见测试报告。
 
 ---
 
