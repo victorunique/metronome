@@ -310,3 +310,20 @@ describe('V1.1 loudness and peak protection', () => {
     await engine.dispose();
   });
 });
+
+it('keeps resting triplets scheduled through 150ms timer delays without late catch-up', async () => {
+  const { engine, ctx } = make(),
+    s = defaults();
+  s.metronome.subdivision = 'triplets-rest-1';
+  await engine.start(s);
+  for (const time of [0.025, 0.175, 0.325, 0.475, 0.625, 0.775, 0.925]) {
+    ctx.currentTime = time;
+    engine.tick();
+  }
+  expect(engine.status).toBe('playing');
+  const times = ctx.sources.map((node) => node.start.mock.calls[0][0]);
+  [0.045 + 1 / 6, 0.045 + 1 / 3, 0.045 + 2 / 3, 0.045 + 5 / 6].forEach((time, i) =>
+    expect(times[i]).toBeCloseTo(time, 8),
+  );
+  await engine.dispose();
+});

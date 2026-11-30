@@ -5,6 +5,16 @@ export async function instrumentAudio(page: Page) {
     w.__audio = [];
     w.__edges = [];
     w.__contexts = [];
+    w.__ticks = [];
+    const interval = window.setInterval;
+    window.setInterval = ((handler: TimerHandler, delay?: number, ...args: any[]) => {
+      if (delay !== 25 || typeof handler !== 'function') return interval(handler, delay, ...args);
+      return interval(() => {
+        w.__ticks.push({ wall: performance.now(), audio: w.__contexts[0]?.currentTime });
+        if (w.__ticks.length > 40) w.__ticks.shift();
+        handler(...args);
+      }, delay);
+    }) as typeof window.setInterval;
     const connect = AudioNode.prototype.connect;
     AudioNode.prototype.connect = function (this: AudioNode, ...args: any[]) {
       if (this.context instanceof AudioContext && args[0] instanceof AudioNode)

@@ -2,6 +2,9 @@ import { type Settings, type Sound } from '../model';
 import { Timeline, visualPosition } from '../rhythm';
 import { soundBuffers } from './sounds';
 import { createOutput } from './output';
+// A 200ms horizon tolerates short main-thread stalls while audio keeps accurate time.
+// Updates still cancel/reschedule future nodes at their original musical boundary.
+const SCHEDULE_AHEAD = 0.2;
 export type Status = 'stopped' | 'starting' | 'playing' | 'interrupted' | 'error';
 type Voice = { node: AudioBufferSourceNode; gain: GainNode; time: number };
 export type EngineNotice = { status: Status; message: string };
@@ -122,11 +125,11 @@ export class AudioEngine {
       return;
     }
     try {
-      for (const event of this.timeline.events(Math.max(this.cursor, now), now + 0.1)) {
+      for (const event of this.timeline.events(Math.max(this.cursor, now), now + SCHEDULE_AHEAD)) {
         if (!event.gain) continue;
         this.voice(event.sound, event.gain, event.time, event.track);
       }
-      this.cursor = now + 0.1;
+      this.cursor = now + SCHEDULE_AHEAD;
       this.timeline.prune(now);
     } catch {
       this.stop();

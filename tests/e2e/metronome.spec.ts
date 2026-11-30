@@ -41,6 +41,7 @@ test.afterEach(async ({ page }, info) => {
         time: c.currentTime,
         timestamp: c.getOutputTimestamp?.(),
       })),
+      ticks: (window as any).__ticks,
       status: document.querySelector('.status-pill')?.textContent,
       messages: document.querySelector('.messages')?.textContent,
     }));
