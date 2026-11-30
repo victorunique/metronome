@@ -18,7 +18,7 @@ GitHub Actions 同时执行上述检查和完整 Playwright 测试，保存覆�
 
 源代码仓库：[victorunique/metronome](https://github.com/victorunique/metronome)。仓库为私有，Cloudflare GitHub App 必须具有该仓库读取权限。网站访问权限与仓库私有性相互独立。
 
-本次 Cloudflare 项目名为 `metronome`，分配的站点地址为 [metronome-2iw.pages.dev](https://metronome-2iw.pages.dev)。实际上线验证见发布记录。
+本次 Cloudflare 项目名为 `metronome`，分配的站点地址为 [metronome-2iw.pages.dev](https://metronome-2iw.pages.dev)。已通过 GitHub push 完成上线及 72 项线上浏览器测试，证据见 [发布记录](RELEASE.md)。
 
 ## 2. Cloudflare 项目设置
 
@@ -88,7 +88,7 @@ npm run test:e2e
 npx playwright show-report
 ```
 
-Linux 上首次安装浏览器可使用 `npx playwright install --with-deps chromium firefox webkit`。GitHub Actions 已配置此步骤。
+Linux 上首次安装浏览器可使用 `npx playwright install --with-deps chromium firefox webkit`。音频测试还需要可用的系统音频输出：无声卡的 CI 已配置 PulseAudio null sink，并串行运行浏览器，保留真实 Web Audio 时钟与节点。没有将音频 API 换成 mock，也没有跳过音频场景。虚拟输出配置参见 [PulseAudio 官方模块文档](https://www.freedesktop.org/projects/pulseaudio/Documentation/User/Modules/)。
 
 | 路径 | 内容 |
 |---|---|
@@ -103,7 +103,7 @@ Linux 上首次安装浏览器可使用 `npx playwright install --with-deps chro
 对线上版本再跑一次：
 
 ```sh
-PLAYWRIGHT_BASE_URL=https://YOUR-PROJECT.pages.dev npm run test:e2e
+PLAYWRIGHT_BASE_URL=https://metronome-2iw.pages.dev npm run test:e2e
 ```
 
 测试使用隔离浏览器上下文，仅改变测试浏览器的本地设置，不修改其他用户数据。
@@ -138,4 +138,4 @@ PLAYWRIGHT_BASE_URL=https://YOUR-PROJECT.pages.dev npm run test:e2e
 
 ## 9. 本次上线记录
 
-实际生产网址、提交 SHA、部署 ID、构建来源及线上验证结果在完成发布后记录于 `docs/RELEASE.md`。未出现验证记录前，不应将配置文件本身当成已成功上线的证据。
+实际生产网址、测试基线提交、部署 ID、`github:push` 构建来源及线上 72 项测试结果已记录于 [RELEASE.md](RELEASE.md)。

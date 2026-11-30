@@ -10,7 +10,7 @@
 |---|---|
 | TypeScript 类型检查 | 通过 |
 | Vite 生产构建 | 通过 |
-| 单元测试 | 75 项通过，0 失败 |
+| 单元测试 | 76 项通过，0 失败 |
 | 系统／组件集成测试 | 12 项通过，0 失败 |
 | Playwright 端到端测试 | 72 项通过，0 失败，0 跳过 |
 | 浏览器引擎 | Chromium、Firefox、WebKit |
@@ -27,8 +27,8 @@
 
 | 指标 | 覆盖率 |
 |---|---|
-| Statements | 98.82% |
-| Branches | 95.68% |
+| Statements | 98.83% |
+| Branches | 95.33% |
 | Functions | 98.91% |
 | Lines | 99.43% |
 
@@ -77,6 +77,8 @@
 5. 调度失败后仍创建定时器：只在仍处于 playing 状态时启动周期调度。
 6. 测试侧直接读取尚未写入的 localStorage 导致异常：改为安全轮询实际保存结果。
 7. 损坏存储测试会被页面离开时的正常保存覆盖：改为在新页面初始化时注入损坏值，测试真实恢复路径。
+8. 首轮 Linux CI 缺少可用音频输出：Firefox 停在 Starting。增加 PulseAudio 虚拟输出并串行运行后，Firefox 全部通过；真实音频 API 与断言全部保留。
+9. Linux WebKit 的 getOutputTimestamp 返回未来时间：实际诊断中 performance.now() 为 6037 ms，而输出 performanceTime 为 11369 ms，造成视觉起点停滞。引擎现校验时间戳的有效性及时间范围，异常时回退到 AudioContext.currentTime；新增单元测试覆盖错误时间基准、NaN、负值、零值和超出音频时钟的值。
 
 ## 6. 未验证的硬件行为与产品边界
 
@@ -91,4 +93,12 @@
 
 ## 7. CI 与线上复验
 
-GitHub Actions 和 Cloudflare 的实际执行链接、生产提交以及线上 Playwright 结果在首次部署后补充到本节和 `RELEASE.md`。当前本地 87 + 72 项验证已完成，线上验证另行记录。
+最终功能验证提交：`0b8a4c675bec255570af9c31b89f532ee15f5199`。Cloudflare 部署 `9a371fd9-2963-4878-b206-4ddd765f84ce` 的触发来源为 `github:push`，于 2026-11-30 08:09:49 UTC 成功发布。Cloudflare 自行执行类型检查、88 项单元／集成测试、覆盖率门槛及 Vite 构建。
+
+最终本地 Playwright 于 08:09:18 UTC 开始，耗时 77.0 秒，72 项一次通过。对 [正式站点](https://metronome-2iw.pages.dev) 的最终完整 Playwright 复验于 **08:10:52 UTC** 开始，耗时 **90.0 秒**，**72 项通过，0 失败、0 跳过、0 不稳定重试**。测试矩阵与本地一致，包括真实浏览器 Web Audio 排程、渲染、六设备布局、存储恢复和自动无障碍检查。
+
+本地证据快照：`artifacts/local-e2e-results.json`、`artifacts/local-coverage.json`；线上证据快照：`artifacts/production-e2e-results.json`。这些生成文件不提交 Git；HTML 报告保留在 `playwright-report/index.html`。CI 报告可从对应 Actions 运行的 `quality-reports` artifact 下载。
+
+云端 CI：[最终功能提交的 GitHub Actions 运行记录](https://github.com/victorunique/metronome/actions/runs/46379250510)，**结论 success**。Ubuntu / Node.js 22 下 88 项单元／集成测试和 72 项 Playwright 全部一次通过，无失败重试。浏览器阶段耗时 3.7 分钟，运行于 2026-11-30 08:14:26 UTC 完成。
+
+此前失败的 Linux 运行揭示了缺少音频输出及 WebKit 时间戳异常，见第 5 节。修复后的结果单独记录，不将旧失败删除或算成通过。后续文档和许可证收尾提交不改变此处经过验证的应用逻辑。

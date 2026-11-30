@@ -2,6 +2,8 @@
 
 免费、纯前端的响应式 Web 节拍器 **V1.0.0**。产品界面采用英式英文，文档使用中文。React、TypeScript、Web Audio；无需账户和业务服务器。
 
+**线上应用：[打开 Metronome](https://metronome-2iw.pages.dev)** · [源代码](https://github.com/victorunique/metronome)
+
 ## 文档入口
 
 - [完整产品设计文档](docs/PRD.md)：产品范围、用户流程、功能、节奏数学、响应式设计、音频架构、Cloudflare 部署与验收。
@@ -36,3 +38,5 @@ npm run test:e2e
 - [实现与架构说明](docs/IMPLEMENTATION.md)
 
 页面需保持可见。WebKit／移动模拟测试不替代实体设备的音频输出、来电和蓝牙延迟测量。所有用户设置仅保存在当前浏览器。
+
+第三方运行时和字体许可证随站点提供于 [third-party-notices.txt](public/third-party-notices.txt)。
