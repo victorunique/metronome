@@ -18,7 +18,37 @@ async function instrumentAudio(page: Page) {
   });
 }
 test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    const contexts: AudioContext[] = [];
+    (window as any).__audioContexts = contexts;
+    const resume = AudioContext.prototype.resume;
+    AudioContext.prototype.resume = function () {
+      if (!contexts.includes(this)) contexts.push(this);
+      return resume.call(this);
+    };
+  });
   await page.goto('/');
+});
+test.afterEach(async ({ page }, testInfo) => {
+  if (testInfo.status !== testInfo.expectedStatus) {
+    const diagnostics = await page.evaluate(() => ({
+      now: performance.now(),
+      visibility: document.visibilityState,
+      contexts: ((window as any).__audioContexts ?? []).map((context: AudioContext) => ({
+        state: context.state,
+        currentTime: context.currentTime,
+        timestamp: context.getOutputTimestamp?.(),
+        baseLatency: context.baseLatency,
+        outputLatency: context.outputLatency,
+      })),
+      status: document.querySelector('[role="status"]')?.textContent,
+    }));
+    console.log('Audio diagnostics', JSON.stringify(diagnostics));
+    await testInfo.attach('audio-diagnostics', {
+      body: JSON.stringify(diagnostics, null, 2),
+      contentType: 'application/json',
+    });
+  }
 });
 test('GA default experience, playback, all four beat levels and volume', async ({ page }) => {
   await expect(page).toHaveTitle('Metronome — Find your rhythm.');
