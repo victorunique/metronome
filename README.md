@@ -1,10 +1,12 @@
 # Metronome
 
-免费、纯前端的响应式 Web 节拍器 **V1.0.0**。产品界面采用英式英文，文档使用中文。React、TypeScript、Web Audio；无需账户和业务服务器。
+免费、纯前端的响应式 Web 节拍器 **V1.1.0**。产品界面采用英式英文，文档使用中文。React、TypeScript、Web Audio；无需账户和业务服务器。
 
-**线上应用：[打开 Metronome](https://metronome-2iw.pages.dev)** · [源代码](https://github.com/victorunique/metronome)
+**线上应用：[打开 Metronome](https://metronome.maxithome.com)** · [源代码](https://github.com/victorunique/metronome)
 
 ## 文档入口
+
+- [V1.1 移动体验与音频设计](docs/V1.1_DESIGN.md)：本次实现的交互、声音、迁移和验收规范。
 
 - [完整产品设计文档](docs/PRD.md)：产品范围、用户流程、功能、节奏数学、响应式设计、音频架构、Cloudflare 部署与验收。
 - [英式英文界面文案](docs/UI_Copy_en-GB.md)：控件、帮助、错误信息和可访问名称。
@@ -16,7 +18,7 @@
 
 完整功能已实现，提供单元测试、组件／系统集成测试及 Playwright 端到端测试。发布通过 GitHub 推送触发 Cloudflare Pages 原生构建；不上传本地 dist。实际发布记录见 [RELEASE.md](docs/RELEASE.md)。
 
-首期范围：基础节拍器、四档力度、四种音色、彩色与钟摆显示、三连音／附点等细分、两轨复节奏、本地设置保存，以及 desktop / laptop / tablet / mobile 适配。
+当前范围：手机／平板优先的大节拍块、旋转速度盘与 Tap tempo，四档力度、十种校准音色、十种节奏型（含休止三连音）、彩色与钟摆显示、两轨复节奏及本地设置保存。保留桌面适配；音频输出已提升并增加混音峰值保护。
 
 ## 本地运行与检查
 

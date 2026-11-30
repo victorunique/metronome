@@ -79,8 +79,8 @@ it('F06 F07 visual modes use engine phase, track B and reduced-motion fallback',
   expect(screen.getByText(/Motion is reduced/)).toBeVisible();
 });
 it('F13 copy provides all sounds and patterns with British music terminology', () => {
-  expect(Object.keys(soundNames)).toHaveLength(4);
-  expect(Object.keys(subdivisions)).toHaveLength(6);
+  expect(Object.keys(soundNames)).toHaveLength(10);
+  expect(Object.keys(subdivisions)).toHaveLength(10);
   expect(unitNames[4]).toBe('Crotchet');
   expect(unitNames[8]).toBe('Quaver');
   expect(help).toHaveLength(8);

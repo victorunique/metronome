@@ -1,6 +1,8 @@
 # Metronome 产品设计文档
 
-版本：1.0 · 日期：2026-11-30 · 状态：V1.0 实现基线
+版本：1.0 历史基线 · 日期：2026-11-30
+
+当前 V1.1 的移动优先布局、转盘、Tap、十种声音、十种节奏型及存储迁移，以 [V1.1 设计增补](V1.1_DESIGN.md) 为准；本文保留最初需求背景。
 
 实施更新：用户后续要求完整 GA 实现、每项功能的单元测试、系统集成测试、Playwright 端到端测试，以及 GitHub 推送触发 Cloudflare 构建发布。当前实现与测试见 [IMPLEMENTATION.md](IMPLEMENTATION.md) 和 [TEST_REPORT.md](TEST_REPORT.md)。**部署以 [DEPLOYMENT.md](DEPLOYMENT.md) 的 Cloudflare Pages Git 集成为准，取代下文初始设计中的 Workers／本地部署建议。** 历史设计中的“尚未开发”描述属于原始阶段，不代表当前实现状态；硬件性能目标仍需真机验证。
 

@@ -225,3 +225,22 @@
 - 不出现中文、Color、Customize、未经验证的“零延迟”或“后台永不中断”宣传。
 - 没有升级、试用、购买或付费锁图标。
 - 可访问名称、错误、设置、帮助与 PRD 的行为一致。
+
+## V1.1 移动界面增补
+
+| 位置 | 英式英文文案 |
+|---|---|
+| 调速说明 | Turn to adjust · tap the number to type |
+| 速度精确输入 | Tempo in beats per minute |
+| 调速按钮 | Decrease tempo / Increase tempo |
+| 点击测速 | Tap tempo / Tap four times |
+| 配置侧栏 | Rhythm / Sound / Display |
+| 手机配置入口 | Edit time signature / Choose subdivision / Open sound controls |
+| 音色试听 | Preview sound |
+| 复节奏音色轨 | Track A / Track B |
+| 休止三连音 | Triplets · rest 1 / Triplets · rest 2 / Triplets · rest 3 |
+| 反拍 | Offbeat |
+| 面板确认 | Done |
+| 面板内停止 | Stop |
+
+声音名称：Click、Woodblock、Cowbell、Hi-hat、Rimshot、Claves、Snare、Low tom、Shaker、Beep。所有新增交互沿用 Colour、Crotchet、Quaver、Semiquaver 等英式英文。

@@ -1,6 +1,7 @@
 import { type Settings, type Sound } from '../model';
 import { Timeline, visualPosition } from '../rhythm';
 import { soundBuffers } from './sounds';
+import { createOutput } from './output';
 export type Status = 'stopped' | 'starting' | 'playing' | 'interrupted' | 'error';
 type Voice = { node: AudioBufferSourceNode; gain: GainNode; time: number };
 export type EngineNotice = { status: Status; message: string };
@@ -28,11 +29,9 @@ export class AudioEngine {
     if (!this.context || this.context.state === 'closed') {
       this.context = this.createContext();
       this.buffers = soundBuffers(this.context);
-      this.master = this.context.createGain();
-      this.tracks = { A: this.context.createGain(), B: this.context.createGain() };
-      this.tracks.A.connect(this.master);
-      this.tracks.B.connect(this.master);
-      this.master.connect(this.context.destination);
+      const output = createOutput(this.context);
+      this.master = output.master;
+      this.tracks = output.tracks;
       this.context.onstatechange = () => {
         if (this.status === 'playing' && this.context?.state !== 'running')
           this.interrupt('Audio was interrupted. Select Start to begin again.');
@@ -94,7 +93,7 @@ export class AudioEngine {
   private mix(s: Settings) {
     if (!this.master || !this.tracks || !this.context) return;
     const now = this.context.currentTime;
-    this.ramp(this.master, s.masterMuted ? 0 : s.masterVolume * 0.24, now);
+    this.ramp(this.master, s.masterMuted ? 0 : s.masterVolume, now);
     for (const id of ['A', 'B'] as const) {
       const track = s.polyrhythm[id === 'A' ? 'trackA' : 'trackB'];
       this.ramp(this.tracks[id], s.mode === 'metronome' ? 1 : track.muted ? 0 : track.volume, now);
@@ -150,7 +149,7 @@ export class AudioEngine {
     };
     node.start(time);
   }
-  async preview(sound: Sound, settings: Settings) {
+  async preview(sound: Sound, settings: Settings, track: 'A' | 'B' = 'A') {
     if (
       this.status === 'playing' ||
       this.status === 'starting' ||
@@ -158,13 +157,17 @@ export class AudioEngine {
       settings.masterVolume === 0
     )
       return;
+    if (settings.mode === 'polyrhythm') {
+      const selected = settings.polyrhythm[track === 'A' ? 'trackA' : 'trackB'];
+      if (selected.muted || selected.volume === 0) return;
+    }
     const generation = ++this.generation;
     try {
       const context = this.ensureContext();
       await context.resume();
       if (generation !== this.generation) return;
-      this.mix({ ...settings, mode: 'metronome' });
-      this.voice(sound, 1, context.currentTime + 0.01, 'A');
+      this.mix(settings);
+      this.voice(sound, 1, context.currentTime + 0.01, track);
     } catch {
       this.state('error', "Couldn't start audio. Select Try again.");
     }

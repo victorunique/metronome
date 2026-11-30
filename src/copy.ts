@@ -4,8 +4,18 @@ export const soundNames: Record<Sound, string> = {
   woodblock: 'Woodblock',
   cowbell: 'Cowbell',
   hihat: 'Hi-hat',
+  rimshot: 'Rimshot',
+  claves: 'Claves',
+  snare: 'Snare',
+  'low-tom': 'Low tom',
+  shaker: 'Shaker',
+  beep: 'Beep',
 };
 export const subdivisions: Record<Subdivision, { name: string; help: string }> = {
+  offbeat: { name: 'Offbeat', help: 'Rest on the first half of each beat; play on the second half.' },
+  'triplets-rest-1': { name: 'Triplets · rest 1', help: 'Rest on the first third of each beat.' },
+  'triplets-rest-2': { name: 'Triplets · rest 2', help: 'Rest on the middle third of each beat.' },
+  'triplets-rest-3': { name: 'Triplets · rest 3', help: 'Rest on the final third of each beat.' },
   none: { name: 'None', help: 'One pulse per beat.' },
   'two-per-beat': { name: 'Two per beat', help: 'Two evenly spaced pulses per beat.' },
   triplets: { name: 'Triplets', help: 'Three evenly spaced pulses per beat.' },

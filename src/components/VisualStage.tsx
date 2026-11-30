@@ -1,15 +1,19 @@
 import { useEffect, useState } from 'react';
-import { type Settings, SUBDIVISIONS } from '../model';
+import { type Settings, PATTERNS } from '../model';
 import type { AudioEngine } from '../audio/engine';
-
+import { BeatButtons } from './Controls';
 export function VisualStage({
   engine,
   settings,
   reduced,
+  onBeat = () => {},
+  onMute = () => {},
 }: {
   engine: AudioEngine;
   settings: Settings;
   reduced: boolean;
+  onBeat?: (index: number, track: 'A' | 'B') => void;
+  onMute?: (track: 'A' | 'B') => void;
 }) {
   const [view, setView] = useState(() => engine.snapshot());
   useEffect(() => {
@@ -25,83 +29,69 @@ export function VisualStage({
     frame = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(frame);
   }, [engine]);
-  const active = view.status === 'playing' ? (view.active ?? settings) : settings;
   const playing = view.status === 'playing' && view.position >= 0;
-  const poly = active.mode === 'polyrhythm',
-    a = poly ? active.polyrhythm.a : active.metronome.numerator;
+  const active = view.active ?? settings;
+  const poly = settings.mode === 'polyrhythm';
   return (
     <div className="visual-stage" data-testid="visual-stage" data-playing={playing}>
-      {settings.visualMode === 'pendulum' && !reduced ? (
-        <div className="pendulum-space" aria-hidden="true">
-          <svg className="pendulum" viewBox="0 0 280 180">
-            <path className="pendulum-guide" d="M54 154 Q140 195 226 154" />
-            <g style={{ transform: `rotate(${playing ? view.swing : 0}deg)`, transformOrigin: '140px 18px' }}>
-              <line x1="140" y1="18" x2="140" y2="155" />
-              <rect x="128" y="99" width="24" height="35" rx="5" />
-              <circle cx="140" cy="155" r="5" />
-            </g>
-            <circle className="pivot" cx="140" cy="18" r="7" />
-          </svg>
-        </div>
-      ) : (
-        <div className="pulse-orbit" aria-hidden="true">
-          <svg viewBox="0 0 280 180">
-            <path className="orbit-guide" d="M38 144 A112 112 0 1 1 242 144" />
-            {Array.from({ length: 41 }, (_, i) => {
-              const angle = ((-210 + i * 6) * Math.PI) / 180;
-              return (
-                <line
-                  key={i}
-                  className={playing && i / 41 <= view.progress ? 'lit-tick' : ''}
-                  x1={140 + 104 * Math.cos(angle)}
-                  y1={103 + 104 * Math.sin(angle)}
-                  x2={140 + (i % 5 ? 111 : 116) * Math.cos(angle)}
-                  y2={103 + (i % 5 ? 111 : 116) * Math.sin(angle)}
-                />
-              );
-            })}
-            <text x="140" y="110" className="beat-numeral">
-              {playing ? view.a + 1 : '—'}
-            </text>
-            <text x="140" y="137" className="orbit-caption">
-              {poly ? 'TRACK A' : 'CURRENT BEAT'}
-            </text>
-          </svg>
+      {(poly ? (['A', 'B'] as const) : (['A'] as const)).map((id) => {
+        const key = id === 'A' ? 'trackA' : 'trackB';
+        const levels = poly ? settings.polyrhythm[key].levels : settings.metronome.levels;
+        const sounding = poly ? active.polyrhythm[key].levels : active.metronome.levels;
+        return (
+          <div className={id === 'B' ? 'beat-lane track-b' : 'beat-lane'} key={id}>
+            <div className="lane-heading">
+              <span>{poly ? `Track ${id}` : 'Beat levels'}</span>
+              {poly ? (
+                <button
+                  className="track-mute"
+                  aria-label={`${settings.polyrhythm[key].muted ? 'Unmute' : 'Mute'} Track ${id}`}
+                  aria-pressed={settings.polyrhythm[key].muted}
+                  onClick={() => onMute(id)}
+                >
+                  {settings.polyrhythm[key].muted ? 'Unmute' : 'Mute'}
+                </button>
+              ) : (
+                <span className="micro">Tap a beat to change its level</span>
+              )}
+            </div>
+            <BeatButtons
+              levels={levels}
+              track={poly ? id : undefined}
+              onChange={(i) => onBeat(i, id)}
+              active={playing ? (id === 'A' ? view.a : view.b) : -1}
+              pending={levels.map((l, i) => playing && l !== sounding[i])}
+            />
+          </div>
+        );
+      })}
+      <div className="beat-progress" aria-hidden="true">
+        <i style={{ width: `${playing ? view.progress * 100 : 0}%` }} />
+      </div>
+      {!poly && (
+        <div className="sub-pulses" aria-hidden="true">
+          {PATTERNS[active.metronome.subdivision].map((s, i) => (
+            <i key={i} data-rest={!s.audible} data-active={playing && view.sub === i} />
+          ))}
         </div>
       )}
-      <div className="visual-lanes">
-        <div className="visual-lane">
-          <span>{poly ? 'A' : 'BEAT'}</span>
-          <div>
-            {Array.from({ length: a }, (_, i) => (
-              <i key={i} data-active={playing && view.a === i} className="beat-dot">
-                <span>{i + 1}</span>
-              </i>
-            ))}
-          </div>
-        </div>
-        {poly && (
-          <div className="visual-lane track-b">
-            <span>B</span>
-            <div>
-              {Array.from({ length: active.polyrhythm.b }, (_, i) => (
-                <i key={i} data-active={playing && view.b === i} className="beat-dot">
-                  <span>{i + 1}</span>
-                </i>
-              ))}
-            </div>
-          </div>
-        )}
-        {!poly && (
-          <div className="sub-pulses" aria-hidden="true">
-            {SUBDIVISIONS[active.metronome.subdivision].map((f, i) => (
-              <i key={f} data-active={playing && view.sub === i} />
-            ))}
-          </div>
-        )}
+      <div className="level-legend">
+        <span>◆ Accent</span>
+        <span>● Normal</span>
+        <span>· Soft</span>
+        <span>× Mute</span>
       </div>
+      {settings.visualMode === 'pendulum' && !reduced && (
+        <svg className="pendulum" viewBox="0 0 280 80" aria-hidden="true">
+          <path className="pendulum-guide" d="M90 60Q140 85 190 60" />
+          <g style={{ transform: `rotate(${playing ? view.swing : 0}deg)`, transformOrigin: '140px 8px' }}>
+            <line x1="140" y1="8" x2="140" y2="65" />
+            <circle cx="140" cy="65" r="7" />
+          </g>
+        </svg>
+      )}
       {settings.visualMode === 'pendulum' && poly && <p className="micro">Pendulum follows Track A.</p>}
-      {reduced && settings.visualMode === 'pendulum' && (
+      {settings.visualMode === 'pendulum' && reduced && (
         <p className="micro">Motion is reduced. Beat indicators remain visible.</p>
       )}
     </div>

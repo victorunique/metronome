@@ -1,19 +1,45 @@
 export const LEVELS = ['accent', 'normal', 'soft', 'mute'] as const;
-export const SOUNDS = ['click', 'woodblock', 'cowbell', 'hihat'] as const;
-export const SUBDIVISIONS = {
-  none: [0],
-  'two-per-beat': [0, 1 / 2],
-  triplets: [0, 1 / 3, 2 / 3],
-  'four-per-beat': [0, 1 / 4, 1 / 2, 3 / 4],
-  'dotted-long-short': [0, 3 / 4],
-  'dotted-short-long': [0, 1 / 4],
+export const SOUNDS = [
+  'click',
+  'woodblock',
+  'cowbell',
+  'hihat',
+  'rimshot',
+  'claves',
+  'snare',
+  'low-tom',
+  'shaker',
+  'beep',
+] as const;
+export type RhythmStep = { offset: number; audible: boolean };
+const steps = (offsets: number[], rests: number[] = []): RhythmStep[] =>
+  offsets.map((offset, i) => ({ offset, audible: !rests.includes(i) }));
+export const PATTERNS = {
+  none: steps([0]),
+  'two-per-beat': steps([0, 1 / 2]),
+  triplets: steps([0, 1 / 3, 2 / 3]),
+  'four-per-beat': steps([0, 1 / 4, 1 / 2, 3 / 4]),
+  'dotted-long-short': steps([0, 3 / 4]),
+  'dotted-short-long': steps([0, 1 / 4]),
+  offbeat: steps([0, 1 / 2], [0]),
+  'triplets-rest-1': steps([0, 1 / 3, 2 / 3], [0]),
+  'triplets-rest-2': steps([0, 1 / 3, 2 / 3], [1]),
+  'triplets-rest-3': steps([0, 1 / 3, 2 / 3], [2]),
 } as const;
+// Audible offsets remain available to schedule consumers; the step registry
+// retains rests for notation and visual time, including silent downbeats.
+export const SUBDIVISIONS = Object.fromEntries(
+  Object.entries(PATTERNS).map(([id, pattern]) => [
+    id,
+    pattern.filter((s) => s.audible).map((s) => s.offset),
+  ]),
+) as Record<keyof typeof PATTERNS, number[]>;
 export type Level = (typeof LEVELS)[number];
 export type Sound = (typeof SOUNDS)[number];
 export type Subdivision = keyof typeof SUBDIVISIONS;
 export type Track = { sound: Sound; volume: number; muted: boolean; levels: Level[] };
 export type Settings = {
-  schemaVersion: 1;
+  schemaVersion: 2;
   mode: 'metronome' | 'polyrhythm';
   tempoBpm: number;
   metronome: {
@@ -35,7 +61,7 @@ export type Settings = {
 export const defaultLevels = (n: number): Level[] =>
   Array.from({ length: n }, (_, i) => (i === 0 ? 'accent' : 'normal'));
 export const defaults = (): Settings => ({
-  schemaVersion: 1,
+  schemaVersion: 2,
   mode: 'metronome',
   tempoBpm: 120,
   metronome: { numerator: 4, denominator: 4, levels: defaultLevels(4), subdivision: 'none', sound: 'click' },
@@ -78,7 +104,7 @@ function track(x: unknown, n: number): Track | null {
 export function validateSettings(x: unknown): Settings | null {
   if (
     !record(x) ||
-    x.schemaVersion !== 1 ||
+    x.schemaVersion !== 2 ||
     !member(x.mode, ['metronome', 'polyrhythm']) ||
     !integerInRange(x.tempoBpm, 20, 300)
   )
@@ -110,7 +136,7 @@ export function validateSettings(x: unknown): Settings | null {
   )
     return null;
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     mode: x.mode,
     tempoBpm: x.tempoBpm,
     metronome: {

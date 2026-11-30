@@ -1,10 +1,14 @@
 import { defaults, validateSettings, type Settings } from './model';
-export const STORAGE_KEY = 'metronome.settings.v1';
+export const STORAGE_KEY = 'metronome.settings.v2';
 export function loadSettings(storage: Pick<Storage, 'getItem'>): { settings: Settings; warning: string } {
   try {
-    const raw = storage.getItem(STORAGE_KEY);
+    const current = storage.getItem(STORAGE_KEY);
+    const raw = current ?? storage.getItem('metronome.settings.v1');
     if (!raw) return { settings: defaults(), warning: '' };
-    const settings = validateSettings(JSON.parse(raw));
+    const parsed = JSON.parse(raw);
+    const settings = validateSettings(
+      !current && parsed?.schemaVersion === 1 ? { ...parsed, schemaVersion: 2 } : parsed,
+    );
     if (settings) return { settings, warning: '' };
   } catch {
     /* A blocked store and corrupt data must not prevent practice. */

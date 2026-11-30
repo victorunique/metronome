@@ -1,4 +1,4 @@
-import { cycleLength, structure, SUBDIVISIONS, type Level, type Settings, type Sound } from './model';
+import { cycleLength, structure, PATTERNS, type Level, type Settings, type Sound } from './model';
 export const LEVEL_GAIN: Record<Level, number> = { accent: 1, normal: 0.65, soft: 0.35, mute: 0 };
 export type RhythmEvent = {
   position: number;
@@ -20,15 +20,17 @@ export function rhythmEvents(s: Settings, from: number, to: number, origin = 0):
     const base = origin + c * length;
     if (s.mode === 'metronome') {
       for (let beat = 0; beat < length; beat++)
-        SUBDIVISIONS[s.metronome.subdivision].forEach((f, sub) =>
-          push({
-            position: base + beat + f,
-            track: 'A',
-            beat,
-            sub,
-            gain: LEVEL_GAIN[s.metronome.levels[beat]] * (sub ? 0.45 : 1),
-            sound: s.metronome.sound,
-          }),
+        PATTERNS[s.metronome.subdivision].forEach(
+          (step, sub) =>
+            step.audible &&
+            push({
+              position: base + beat + step.offset,
+              track: 'A',
+              beat,
+              sub,
+              gain: LEVEL_GAIN[s.metronome.levels[beat]] * (step.offset === 0 ? 1 : 0.45),
+              sound: s.metronome.sound,
+            }),
         );
     } else {
       for (const id of ['A', 'B'] as const) {
@@ -139,13 +141,13 @@ export function visualPosition(timeline: Timeline | null, time: number) {
   const local = (((position - s.origin) % length) + length) % length;
   const a = Math.floor(local + EPS),
     b = Math.floor((local / length) * s.settings.polyrhythm.b + EPS);
-  const fractions = SUBDIVISIONS[s.settings.metronome.subdivision];
+  const fractions = PATTERNS[s.settings.metronome.subdivision];
   return {
     position,
     a,
     b,
     progress: local / length,
-    sub: fractions.findLastIndex((f) => f <= (local % 1) + EPS),
+    sub: fractions.findLastIndex((f) => f.offset <= (local % 1) + EPS),
     swing: -Math.cos(position * Math.PI) * 28,
   };
 }

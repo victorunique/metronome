@@ -115,3 +115,16 @@ describe('F06 F07 visual phase', () => {
     expect(visualPosition(t, 1.2).sub).toBe(1);
   });
 });
+it('rest slots remain visual positions without promoting the first sound to a downbeat', () => {
+  const s = defaults();
+  for (const id of ['offbeat', 'triplets-rest-1', 'triplets-rest-2', 'triplets-rest-3'] as const) {
+    s.metronome.subdivision = id;
+    const events = rhythmEvents(s, 0, 1);
+    for (const e of events) expect(e.gain).toBe(e.position === 0 ? 1 : 0.45);
+    if (id === 'offbeat' || id === 'triplets-rest-1') expect(events[0].position).toBeGreaterThan(0);
+    expect(visualPosition(new Timeline(s, 0), 0).sub).toBe(0);
+    s.metronome.levels[0] = 'mute';
+    expect(rhythmEvents(s, 0, 1).every((e) => e.gain === 0)).toBe(true);
+    s.metronome.levels[0] = 'accent';
+  }
+});

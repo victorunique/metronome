@@ -1,4 +1,4 @@
-# Metronome V1.0 — Cloudflare 自动部署说明
+# Metronome V1.1 — Cloudflare 自动部署说明
 
 ## 1. 发布方式
 
@@ -18,7 +18,7 @@ GitHub Actions 同时执行上述检查和完整 Playwright 测试，保存覆�
 
 源代码仓库：[victorunique/metronome](https://github.com/victorunique/metronome)。仓库为私有，Cloudflare GitHub App 必须具有该仓库读取权限。网站访问权限与仓库私有性相互独立。
 
-本次 Cloudflare 项目名为 `metronome`，分配的站点地址为 [metronome-2iw.pages.dev](https://metronome-2iw.pages.dev)。已通过 GitHub push 完成上线及 72 项线上浏览器测试，证据见 [发布记录](RELEASE.md)。
+本次 Cloudflare 项目名为 `metronome`，分配的站点地址为 [metronome-2iw.pages.dev](https://metronome-2iw.pages.dev)。当前更新继续通过 GitHub push 构建上线，测试与发布证据见 [发布记录](RELEASE.md)。
 
 ## 2. Cloudflare 项目设置
 
@@ -110,7 +110,7 @@ PLAYWRIGHT_BASE_URL=https://metronome-2iw.pages.dev npm run test:e2e
 
 ## 6. 域名与缓存
 
-- 初期使用 Cloudflare 自动提供的 pages.dev 域名。自定义域名在项目的 Custom domains 中添加，再按页面提示设置 DNS。
+- 当前自定义域名为 [metronome.maxithome.com](https://metronome.maxithome.com)，同时保留 pages.dev 域名。自定义域名在项目的 Custom domains 中添加，再按页面提示设置 DNS。
 - 自定义域名不是应用的运行依赖。迁移域名后 localStorage 随源隔离，因此用户设置不会跨域自动迁移。
 - 静态 JS/CSS 使用内容哈希；没有 Service Worker，避免旧版本离线缓存干扰升级。
 - `public/_headers` 随构建输出，配置 CSP、禁止 MIME 嗅探、限制嵌入和不需要的权限。
@@ -138,4 +138,4 @@ PLAYWRIGHT_BASE_URL=https://metronome-2iw.pages.dev npm run test:e2e
 
 ## 9. 本次上线记录
 
-实际生产网址、测试基线提交、部署 ID、`github:push` 构建来源及线上 72 项测试结果已记录于 [RELEASE.md](RELEASE.md)。
+实际生产网址、测试基线提交、部署 ID、`github:push` 构建来源及线上测试结果已记录于 [RELEASE.md](RELEASE.md)。

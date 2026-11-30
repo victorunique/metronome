@@ -3,6 +3,8 @@ import { AudioEngine } from '../../src/audio/engine';
 import { synthesise } from '../../src/audio/sounds';
 import { defaults, SOUNDS } from '../../src/model';
 import { FakeAudioContext } from '../fakeAudio';
+import { protectPeak, protectionCurve } from '../../src/audio/output';
+import { legacySynthesise } from '../fixtures/legacy-audio';
 import { Timeline } from '../../src/rhythm';
 const make = () => {
   const ctx = new FakeAudioContext(),
@@ -26,9 +28,9 @@ describe('F05 local sound generation', () => {
       for (const event of new Timeline(s, 0).events(0, 1)) {
         const offset = Math.round(event.time * 48000);
         for (let i = 0; i < samples.length && offset + i < mixed.length; i++)
-          mixed[offset + i] += samples[i] * event.gain * 0.24;
+          mixed[offset + i] += samples[i] * event.gain;
       }
-      expect(mixed.every((v) => Number.isFinite(v) && Math.abs(v) < 1)).toBe(true);
+      expect([...mixed].map(protectPeak).every((v) => Number.isFinite(v) && Math.abs(v) <= 0.95)).toBe(true);
       expect(mixed.some((v) => Math.abs(v) > 0.05)).toBe(true);
     }
   });
@@ -42,7 +44,7 @@ describe('F05 local sound generation', () => {
     expect(a.some((v) => Math.abs(v) > 0.1)).toBe(true);
   });
   it('does not alias all sound options to the same waveform', () => {
-    expect(new Set(SOUNDS.map((s) => JSON.stringify([...synthesise(s, 48000)].slice(0, 200)))).size).toBe(4);
+    expect(new Set(SOUNDS.map((s) => JSON.stringify([...synthesise(s, 48000)].slice(0, 200)))).size).toBe(10);
   });
 });
 describe('F01 F02 F05 F10 audio lifecycle', () => {
@@ -239,6 +241,72 @@ describe('F01 F02 F05 F10 audio lifecycle', () => {
       }),
     );
     engine.stop();
+    await engine.dispose();
+  });
+});
+
+describe('V1.1 loudness and peak protection', () => {
+  it('has a linear ordinary range and a bounded symmetric curve for all input amplitudes', () => {
+    for (const v of [0, 0.1, 0.35, 0.65, 0.8]) expect(protectPeak(v)).toBe(v);
+    for (const v of [0.81, 1, 2, 8, 100]) {
+      expect(protectPeak(v)).toBeGreaterThan(0.8);
+      expect(protectPeak(v)).toBeLessThanOrEqual(0.95);
+      expect(protectPeak(-v)).toBe(-protectPeak(v));
+    }
+    const curve = protectionCurve();
+    expect(curve[32768]).toBe(0);
+    expect(curve.every((v) => Math.abs(v) <= 0.95)).toBe(true);
+    // A 0.5 input is attenuated to 0.0625 before the curve: unity gain is restored.
+    expect(curve[34816]).toBeCloseTo(0.5, 4);
+  });
+  it.each([44100, 48000])('raises click RMS by at least 6 dB at %s Hz, at both volume settings', (rate) => {
+    const old = legacySynthesise('click', rate),
+      current = synthesise('click', rate);
+    for (const master of [0.6, 1]) {
+      const rms = (samples: Float32Array, gain: number) =>
+        Math.sqrt([...samples].reduce((s, v) => s + (v * gain) ** 2, 0) / samples.length);
+      expect(20 * Math.log10(rms(current, master) / rms(old, master * 0.24))).toBeGreaterThanOrEqual(6);
+    }
+  });
+  it('protects all 100 ordered sound pairs with coincident and dense voices', () => {
+    const rate = 44100;
+    for (const a of SOUNDS)
+      for (const b of SOUNDS) {
+        const s = defaults();
+        s.mode = 'polyrhythm';
+        s.tempoBpm = 300;
+        s.polyrhythm.a = 1;
+        s.polyrhythm.b = 12;
+        s.polyrhythm.trackA.levels = ['accent'];
+        s.polyrhythm.trackB.levels = Array(12).fill('accent');
+        const mixed = new Float32Array(rate / 2),
+          waves = { A: synthesise(a, rate), B: synthesise(b, rate) };
+        for (const e of new Timeline(s, 0).events(0, 0.5)) {
+          const start = Math.round(e.time * rate),
+            wave = waves[e.track];
+          for (let i = 0; i < wave.length && start + i < mixed.length; i++) mixed[start + i] += wave[i];
+        }
+        expect(
+          [...mixed].every((v) => Number.isFinite(protectPeak(v)) && Math.abs(protectPeak(v)) <= 0.95),
+        ).toBe(true);
+      }
+  });
+  it('respects selected track volume and mute during polyrhythm preview', async () => {
+    const { engine, ctx } = make(),
+      s = defaults();
+    s.mode = 'polyrhythm';
+    s.polyrhythm.trackB.muted = true;
+    await engine.preview('snare', s, 'B');
+    expect(ctx.sources).toHaveLength(0);
+    s.polyrhythm.trackB.muted = false;
+    s.polyrhythm.trackB.volume = 0;
+    await engine.preview('snare', s, 'B');
+    expect(ctx.sources).toHaveLength(0);
+    s.polyrhythm.trackB.volume = 0.3;
+    await engine.preview('snare', s, 'B');
+    expect(ctx.sources).toHaveLength(1);
+    expect(ctx.gains[0].gain.value).toBe(0.6);
+    expect(ctx.gains[2].gain.value).toBe(0.3);
     await engine.dispose();
   });
 });

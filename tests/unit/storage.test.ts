@@ -24,3 +24,25 @@ it('F11 survives blocked reads and quota failures', () => {
   expect(loadSettings(store).settings).toEqual(defaults());
   expect(saveSettings(store, defaults())).toBe(false);
 });
+it('migrates v1 preferences to v2 and leaves the rollback copy untouched', () => {
+  const old = { ...defaults(), schemaVersion: 1, tempoBpm: 172, masterVolume: 0.83, masterMuted: true };
+  old.metronome.sound = 'cowbell';
+  const raw = JSON.stringify(old);
+  localStorage.setItem('metronome.settings.v1', raw);
+  const loaded = loadSettings(localStorage);
+  expect(loaded.warning).toBe('');
+  expect(loaded.settings).toEqual({ ...old, schemaVersion: 2 });
+  saveSettings(localStorage, loaded.settings);
+  expect(localStorage.getItem('metronome.settings.v1')).toBe(raw);
+  expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!).schemaVersion).toBe(2);
+});
+it('prefers valid v2 settings and does not silently replace corrupt v2 with stale v1', () => {
+  localStorage.setItem(
+    'metronome.settings.v1',
+    JSON.stringify({ ...defaults(), schemaVersion: 1, tempoBpm: 140 }),
+  );
+  saveSettings(localStorage, { ...defaults(), tempoBpm: 160 });
+  expect(loadSettings(localStorage).settings.tempoBpm).toBe(160);
+  localStorage.setItem(STORAGE_KEY, 'broken');
+  expect(loadSettings(localStorage).warning).not.toBe('');
+});

@@ -43,6 +43,7 @@ export class FakeAudioContext {
     this.gains.push(n);
     return n;
   });
+  createWaveShaper = vi.fn(() => Object.assign(new FakeNode(), { curve: null, oversample: 'none' }));
   createBufferSource = vi.fn(() => {
     const n = new FakeNode();
     this.sources.push(n);

@@ -154,10 +154,14 @@ export function BeatButtons({
   levels,
   onChange,
   track,
+  active = -1,
+  pending = [],
 }: {
   levels: Level[];
   onChange: (i: number) => void;
   track?: 'A' | 'B';
+  active?: number;
+  pending?: boolean[];
 }) {
   return (
     <div
@@ -169,11 +173,20 @@ export function BeatButtons({
         <button
           key={i}
           className={`beat-button level-${level}`}
+          data-active={active === i}
+          data-pending={pending[i] || undefined}
           onClick={() => onChange(i)}
           aria-label={`${track ? `Track ${track}, pulse` : 'Beat'} ${i + 1}: ${titleCase(level)}. Activate to change level.`}
           title={titleCase(level)}
         >
-          <span>{level === 'mute' ? '×' : level === 'accent' ? '◆' : level === 'soft' ? '·' : '●'}</span>
+          <span className="beat-level-bars" aria-hidden="true">
+            {[3, 2, 1].map((n) => (
+              <i key={n} data-filled={{ accent: 3, normal: 2, soft: 1, mute: 0 }[level] >= n} />
+            ))}
+          </span>
+          <span className="beat-symbol">
+            {level === 'mute' ? '×' : level === 'accent' ? '◆' : level === 'soft' ? '·' : '●'}
+          </span>
           <small>{i + 1}</small>
         </button>
       ))}
