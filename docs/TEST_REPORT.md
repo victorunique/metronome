@@ -4,7 +4,7 @@
 
 ## 本地结果
 
-Node.js 22.23.5；Playwright 1.65.1。2026-11-30 09:06:15 UTC 开始的完整浏览器运行耗时 134.4 秒，108 项一次通过，0 失败、0 跳过、0 不稳定重试。
+Node.js 22.23.5；Playwright 1.65.1。2026-11-30 09:18:43 UTC 开始的完整浏览器运行耗时 123.9 秒，108 项一次通过，0 失败、0 跳过、0 不稳定重试。
 
 | 检查 | 结果 |
 |---|---|
@@ -14,7 +14,7 @@ Node.js 22.23.5；Playwright 1.65.1。2026-11-30 09:06:15 UTC 开始的完整浏
 | 组件／系统集成测试 | 14 通过 |
 | Playwright E2E | 18 场景 × 6 配置 = 108 通过 |
 | 语句 / 分支覆盖率 | 98.14% / 93.20% |
-| 函数 / 行覆盖率 | 96.41% / 99.07% |
+| 函数 / 行覆盖率 | 96.41% / 99.08% |
 | axe 自动扫描 | 六配置主屏与 Sound 面板无扫描违规 |
 
 覆盖率范围 `src/**/*.{ts,tsx}`，排除挂载入口；门槛语句 80%、分支 70%、函数 80%、行 80%。浏览器配置为 Chromium、Firefox、WebKit 桌面，以及 Pixel 7、iPhone 13、iPad 模拟。没有用音频 mock 替代 E2E 中真实 AudioContext。
@@ -84,3 +84,5 @@ PLAYWRIGHT_BASE_URL=https://metronome.maxithome.com npm run test:e2e
 本地自动化已通过。GitHub Actions、Cloudflare Git 构建与部署后的验证记录将在本次发布完成后补入 [发布记录](RELEASE.md)。
 
 首轮 Linux CI [46388091292](https://github.com/victorunique/metronome/actions/runs/46388091292) 为 107/108 通过：WebKit 休止三连音触发调度中断保护。未删除该用例或放宽时间断言；调度提前量由 100ms 增至 200ms，新增 150ms 定时器延迟回归，并重跑完整 CI。
+
+Cloudflare 共享构建机上，两条包含大量连续 DOM 操作的集成场景超过默认 5 秒测试预算；改为最多两个 Vitest worker、每场景 15 秒预算，保留全部交互和断言。该预算是测试执行资源设置，不改变应用响应目标。

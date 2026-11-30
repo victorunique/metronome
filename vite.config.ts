@@ -5,6 +5,9 @@ export default defineConfig({
   plugins: [react()],
   test: {
     environment: 'jsdom',
+    // Cloudflare's shared build CPUs must not run eight DOM/audio workers at once.
+    maxWorkers: 2,
+    testTimeout: 15_000,
     setupFiles: ['tests/setup.ts'],
     include: ['tests/{unit,integration}/**/*.test.{ts,tsx}'],
     coverage: {
