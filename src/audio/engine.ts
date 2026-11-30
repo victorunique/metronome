@@ -173,8 +173,20 @@ export class AudioEngine {
     let time = this.context?.currentTime ?? 0;
     if (this.context?.getOutputTimestamp) {
       const output = this.context.getOutputTimestamp();
-      if (output.contextTime && output.performanceTime)
-        time = Math.min(time, output.contextTime + (performance.now() - output.performanceTime) / 1000);
+      const contextTime = output.contextTime ?? 0;
+      const performanceTime = output.performanceTime ?? 0;
+      const now = performance.now();
+      // Some WebKit backends return a future performanceTime with the wrong
+      // clock origin. Only use a plausible timestamp; currentTime is the fallback.
+      if (
+        Number.isFinite(contextTime) &&
+        Number.isFinite(performanceTime) &&
+        contextTime > 0 &&
+        contextTime <= time &&
+        performanceTime > 0 &&
+        performanceTime <= now
+      )
+        time = Math.min(time, contextTime + (now - performanceTime) / 1000);
     }
     return {
       ...visualPosition(this.timeline, time),

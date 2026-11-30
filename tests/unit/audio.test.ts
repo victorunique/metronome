@@ -205,6 +205,26 @@ describe('F01 F02 F05 F10 audio lifecycle', () => {
     expect(engine.snapshot().a).toBe(0);
     await engine.dispose();
   });
+  it('keeps visuals moving when an output timestamp has an invalid clock origin or value', async () => {
+    const { engine, ctx } = make();
+    await engine.start(defaults());
+    ctx.currentTime = 0.6;
+    const now = performance.now();
+    for (const timestamp of [
+      { contextTime: 0.5, performanceTime: now + 5300 },
+      { contextTime: 0.5, performanceTime: Number.NaN },
+      { contextTime: Number.NaN, performanceTime: now },
+      { contextTime: 2, performanceTime: now },
+      { contextTime: -1, performanceTime: now },
+      { contextTime: 0.5, performanceTime: -1 },
+      { contextTime: 0, performanceTime: 0 },
+    ]) {
+      ctx.getOutputTimestamp.mockReturnValue(timestamp);
+      expect(engine.snapshot().a).toBe(1);
+      expect(engine.snapshot().position).toBeGreaterThan(1);
+    }
+    await engine.dispose();
+  });
   it('cleans up when scheduling fails and survives stopped-node exceptions', async () => {
     const { engine, ctx } = make();
     ctx.createBufferSource.mockImplementationOnce(() => {
