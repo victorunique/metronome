@@ -128,3 +128,26 @@ it('rest slots remain visual positions without promoting the first sound to a do
     s.metronome.levels[0] = 'accent';
   }
 });
+
+it.each([1, 3, 4])('marks only the bar origin in repeating %i-beat bars', (length) => {
+  const s = changeSignature(defaults(), length, 4);
+  s.metronome.subdivision = 'triplets';
+  s.metronome.levels.fill('accent');
+  s.metronome.levels[0] = 'soft';
+  const events = rhythmEvents(s, 0, length * 3);
+  expect(events.filter((e) => e.isDownbeat).map((e) => e.position)).toEqual([0, length, length * 2]);
+  s.metronome.subdivision = 'offbeat';
+  expect(rhythmEvents(s, 0, length * 3).some((e) => e.isDownbeat)).toBe(false);
+});
+
+it('moves the cue to the new bar boundary after a live tempo and meter edit', () => {
+  const s = defaults(),
+    timeline = new Timeline(s, 0);
+  timeline.update(changeSignature({ ...s, tempoBpm: 60 }, 3, 4), 0.2);
+  expect(
+    timeline
+      .events(0, 7)
+      .filter((e) => e.isDownbeat)
+      .map((e) => e.time),
+  ).toEqual([0, 3.5, 6.5]);
+});

@@ -37,53 +37,67 @@ export async function instrumentAudio(page: Page) {
 /** Clone the actual browser-created graph, including gain and protection curves.
  * We snapshot stable volume values during playback; the 5ms start ramp is omitted.
  */
-export async function renderActualGraph(page: Page, limit = 1000) {
-  return page.evaluate(async (limit) => {
-    const w = window as any,
-      records = w.__audio.slice(0, limit) as { node: AudioBufferSourceNode; time: number }[];
-    const context = records[0].node.context,
-      rate = context.sampleRate;
-    const offline = new OfflineAudioContext(1, rate * 2, rate);
-    const nodes = new Map<AudioNode, AudioNode>();
-    nodes.set(context.destination, offline.destination);
-    const edges = w.__edges as [AudioNode, AudioNode][];
-    for (const [from, to] of edges)
-      for (const node of [from, to]) {
-        if (nodes.has(node)) continue;
-        if (node instanceof GainNode) {
-          const n = offline.createGain();
-          n.gain.value = node.gain.value;
-          nodes.set(node, n);
-        } else if (node instanceof WaveShaperNode) {
-          const n = offline.createWaveShaper();
-          n.curve = node.curve;
-          n.oversample = node.oversample;
-          nodes.set(node, n);
-        } else if (node instanceof AudioBufferSourceNode) {
-          const n = offline.createBufferSource();
-          n.buffer = node.buffer;
-          nodes.set(node, n);
+export async function renderActualGraph(page: Page, limit = 1000, baselineV11 = false) {
+  return page.evaluate(
+    async ({ limit, baselineV11 }) => {
+      const w = window as any,
+        records = w.__audio.slice(0, limit) as { node: AudioBufferSourceNode; time: number }[];
+      const context = records[0].node.context,
+        rate = context.sampleRate;
+      const offline = new OfflineAudioContext(1, rate * 2, rate);
+      const nodes = new Map<AudioNode, AudioNode>();
+      nodes.set(context.destination, offline.destination);
+      const edges = w.__edges as [AudioNode, AudioNode][];
+      for (const [from, to] of edges)
+        for (const node of [from, to]) {
+          if (nodes.has(node)) continue;
+          if (node instanceof GainNode) {
+            const n = offline.createGain();
+            // V1.1 used 1/8 before the same protection curve and unity playback rate.
+            const feedsProtection = edges.some(([from, to]) => from === node && to instanceof WaveShaperNode);
+            n.gain.value = baselineV11 && feedsProtection ? 1 / 8 : node.gain.value;
+            nodes.set(node, n);
+          } else if (node instanceof WaveShaperNode) {
+            const n = offline.createWaveShaper();
+            n.curve = node.curve;
+            n.oversample = node.oversample;
+            nodes.set(node, n);
+          } else if (node instanceof AudioBufferSourceNode) {
+            const n = offline.createBufferSource();
+            n.buffer = node.buffer;
+            n.playbackRate.value = baselineV11 ? 1 : node.playbackRate.value;
+            nodes.set(node, n);
+          }
         }
+      for (const [from, to] of edges) nodes.get(from)!.connect(nodes.get(to)!);
+      const origin = records[0].time;
+      for (const r of records) (nodes.get(r.node) as AudioBufferSourceNode).start(r.time - origin);
+      const rendered = (await offline.startRendering()).getChannelData(0);
+      let sum = 0,
+        peak = 0;
+      for (const v of rendered) {
+        sum += v * v;
+        peak = Math.max(peak, Math.abs(v));
       }
-    for (const [from, to] of edges) nodes.get(from)!.connect(nodes.get(to)!);
-    const origin = records[0].time;
-    for (const r of records) (nodes.get(r.node) as AudioBufferSourceNode).start(r.time - origin);
-    const rendered = (await offline.startRendering()).getChannelData(0);
-    let sum = 0,
-      peak = 0;
-    for (const v of rendered) {
-      sum += v * v;
-      peak = Math.max(peak, Math.abs(v));
-    }
-    return {
-      peak,
-      rms: Math.sqrt(sum / rendered.length),
-      times: records.map((r) => r.time - origin),
-      rate,
-      hasProtection: [...nodes.keys()].some((n) => n instanceof WaveShaperNode),
-      gains: [...nodes.keys()].filter((n) => n instanceof GainNode).map((n) => (n as GainNode).gain.value),
-    };
-  }, limit);
+      return {
+        peak,
+        // Per-hit energy within the first 50 ms for comparisons of isolated pulses.
+        hitEnergy: records.map((r) => {
+          const offset = Math.round((r.time - origin) * rate);
+          return rendered
+            .subarray(offset, offset + Math.round(0.05 * rate))
+            .reduce((sum, v) => sum + v * v, 0);
+        }),
+        rms: Math.sqrt(sum / rendered.length),
+        playbackRates: records.map((r) => r.node.playbackRate.value),
+        times: records.map((r) => r.time - origin),
+        rate,
+        hasProtection: [...nodes.keys()].some((n) => n instanceof WaveShaperNode),
+        gains: [...nodes.keys()].filter((n) => n instanceof GainNode).map((n) => (n as GainNode).gain.value),
+      };
+    },
+    { limit, baselineV11 },
+  );
 }
 export async function renderLegacyClick(page: Page, limit = 1000) {
   const rate = await page.evaluate(() => (window as any).__audio[0].node.buffer.sampleRate);

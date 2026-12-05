@@ -5,6 +5,7 @@ export type RhythmEvent = {
   track: 'A' | 'B';
   beat: number;
   sub: number;
+  isDownbeat: boolean;
   gain: number;
   sound: Sound;
 };
@@ -28,6 +29,7 @@ export function rhythmEvents(s: Settings, from: number, to: number, origin = 0):
               track: 'A',
               beat,
               sub,
+              isDownbeat: beat === 0 && step.offset === 0,
               gain: LEVEL_GAIN[s.metronome.levels[beat]] * (step.offset === 0 ? 1 : 0.45),
               sound: s.metronome.sound,
             }),
@@ -42,6 +44,7 @@ export function rhythmEvents(s: Settings, from: number, to: number, origin = 0):
             track: id,
             beat,
             sub: 0,
+            isDownbeat: beat === 0,
             gain: LEVEL_GAIN[track.levels[beat]],
             sound: track.sound,
           });

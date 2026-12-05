@@ -166,14 +166,26 @@ test('real Web Audio triplets render through the complete calibrated protected g
   await button(page, 'Start').click();
   await expect.poll(() => page.evaluate(() => (window as any).__audio.length)).toBeGreaterThanOrEqual(6);
   const result = await renderActualGraph(page, 6);
+  expect(result.playbackRates).toEqual([1.5, 1, 1, 1, 1, 1]);
   result.times.slice(0, 6).forEach((t, i) => expect(t).toBeCloseTo(i / 6, 5));
   expect(result.hasProtection).toBe(true);
   expect(result.peak).toBeGreaterThan(0.3);
   expect(result.peak).toBeLessThanOrEqual(0.951);
   expect(result.rms).toBeGreaterThan(0.01);
+  const previous = await renderActualGraph(page, 6, true);
+  // A subdivision stays in the linear range in both versions.
+  const subdivisionGain = Math.sqrt(result.hitEnergy[1] / previous.hitEnergy[1]);
+  expect(subdivisionGain).toBeCloseTo(2, 3);
+  expect(result.rms).toBeGreaterThan(previous.rms);
   const legacyRms = await renderLegacyClick(page, 6);
   await info.attach('output-measurement', {
-    body: JSON.stringify({ ...result, legacyRms, improvementDb: 20 * Math.log10(result.rms / legacyRms) }),
+    body: JSON.stringify({
+      ...result,
+      previousRms: previous.rms,
+      subdivisionGain,
+      legacyRms,
+      improvementDb: 20 * Math.log10(result.rms / legacyRms),
+    }),
     contentType: 'application/json',
   });
   expect(20 * Math.log10(result.rms / legacyRms)).toBeGreaterThanOrEqual(6);
@@ -184,6 +196,7 @@ test('real Web Audio preserves 3:2 origin through the new output graph', async (
   await button(page, 'Start').click();
   await expect.poll(() => page.evaluate(() => (window as any).__audio.length)).toBeGreaterThanOrEqual(7);
   const result = await renderActualGraph(page);
+  expect(result.playbackRates.slice(0, 7)).toEqual([1.5, 1.5, 1, 1, 1, 1.5, 1.5]);
   [0, 0, 0.5, 0.75, 1, 1.5, 1.5].forEach((t, i) => expect(result.times[i]).toBeCloseTo(t, 5));
   expect(result.peak).toBeLessThanOrEqual(0.951);
   await button(page, 'Stop').click();

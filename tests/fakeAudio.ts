@@ -13,6 +13,7 @@ export class FakeNode {
   gain = new FakeParam();
   connect = vi.fn();
   disconnect = vi.fn();
+  playbackRate = new FakeParam();
   buffer: unknown = null;
   onended: (() => void) | null = null;
   start = vi.fn();

@@ -15,7 +15,8 @@ export function createOutput(context: BaseAudioContext) {
   const tracks = { A: context.createGain(), B: context.createGain() };
   const headroom = context.createGain();
   const protection = context.createWaveShaper();
-  headroom.gain.value = 1 / 8;
+  // Combine the 2× mix boost with the 1/8 WaveShaper input scaling.
+  headroom.gain.value = 2 / 8;
   protection.curve = protectionCurve();
   protection.oversample = 'none';
   tracks.A.connect(headroom);

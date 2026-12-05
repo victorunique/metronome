@@ -268,8 +268,7 @@ describe('V1.1 loudness and peak protection', () => {
       expect(20 * Math.log10(rms(current, master) / rms(old, master * 0.24))).toBeGreaterThanOrEqual(6);
     }
   });
-  it('protects all 100 ordered sound pairs with coincident and dense voices', () => {
-    const rate = 44100;
+  it.each([44100, 48000])('protects all 100 sound pairs with boosted, coincident voices at %i Hz', (rate) => {
     for (const a of SOUNDS)
       for (const b of SOUNDS) {
         const s = defaults();
@@ -284,7 +283,14 @@ describe('V1.1 loudness and peak protection', () => {
         for (const e of new Timeline(s, 0).events(0, 0.5)) {
           const start = Math.round(e.time * rate),
             wave = waves[e.track];
-          for (let i = 0; i < wave.length && start + i < mixed.length; i++) mixed[start + i] += wave[i];
+          const speed = e.isDownbeat ? 1.5 : 1;
+          for (let i = 0; i * speed < wave.length && start + i < mixed.length; i++) {
+            const position = i * speed,
+              index = Math.floor(position),
+              fraction = position - index;
+            mixed[start + i] +=
+              2 * e.gain * (wave[index] * (1 - fraction) + (wave[index + 1] ?? 0) * fraction);
+          }
         }
         expect(
           [...mixed].every((v) => Number.isFinite(protectPeak(v)) && Math.abs(protectPeak(v)) <= 0.95),
@@ -325,5 +331,41 @@ it('keeps resting triplets scheduled through 150ms timer delays without late cat
   [0.045 + 1 / 6, 0.045 + 1 / 3, 0.045 + 2 / 3, 0.045 + 5 / 6].forEach((time, i) =>
     expect(times[i]).toBeCloseTo(time, 8),
   );
+  await engine.dispose();
+});
+
+it.each(SOUNDS)('plays %s higher only at the bar origin, including after a restart', async (sound) => {
+  const { ctx, engine } = make(),
+    settings = defaults();
+  settings.metronome.sound = sound;
+  settings.metronome.levels = ['soft', 'accent', 'normal', 'normal'];
+  settings.tempoBpm = 300;
+  await engine.preview(sound, settings);
+  await engine.start(settings);
+  ctx.currentTime = 0.1;
+  engine.tick();
+  engine.stop();
+  await engine.start(settings);
+  expect(ctx.sources.map((s) => s.playbackRate.value)).toEqual([1, 1.5, 1, 1.5]);
+  expect(ctx.sources.every((s) => s.buffer === ctx.sources[0].buffer)).toBe(true);
+  engine.stop();
+  settings.metronome.levels[0] = 'mute';
+  await engine.start(settings);
+  ctx.currentTime += 0.1;
+  engine.tick();
+  expect(ctx.sources.slice(4).map((s) => s.playbackRate.value)).toEqual([1]);
+  await engine.dispose();
+});
+
+it('scales the master output from silence to full volume during playback', async () => {
+  const { ctx, engine } = make(),
+    settings = defaults();
+  await engine.start(settings);
+  const master = ctx.gains.find((node) => node.connect.mock.calls.some(([to]) => to === ctx.destination))!;
+  for (const volume of [0, 0.25, 0.5, 0.75, 1]) {
+    engine.update({ ...settings, masterVolume: volume });
+    expect(master.gain.value).toBe(volume);
+    expect(engine.status).toBe('playing');
+  }
   await engine.dispose();
 });

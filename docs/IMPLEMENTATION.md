@@ -37,7 +37,8 @@
 
 - `src/tempo.ts`：相对角度转盘、边界钳制、Tap tempo 中位数估算；组件负责 Pointer Capture、动画帧合并与清理。
 - `src/model.ts` 的 `PATTERNS`：保留休止槽位的权威节奏表。`rhythm.ts` 排程跳过休止，视觉仍保留其位置；偏拍不晋升为强拍。
-- `src/audio/output.ts`：两轨合流，经 1/8 输入缩放、补偿式 WaveShaper、主音量后输出。普通峰值 ≤0.8 保持线性；超出部分平滑收敛至 ±0.95。主音量 100% 为单位增益。
+- `src/audio/output.ts`：两轨合流后提升 2 倍，与 WaveShaper 的 1/8 输入缩放合并为一个增益节点（2/8），经过补偿式 WaveShaper、主音量后输出。提升后的峰值 ≤0.8 保持线性；超出部分平滑收敛至 ±0.95。主音量 100% 为单位增益。
+- `src/rhythm.ts`：为小节或两轨共享循环的首个正拍标记 `isDownbeat`；引擎只将这些声源的播放速率设为 1.5。其他正拍、细分和试听使用原速。力度和静音仍按各拍设置。
 - `src/audio/sounds.ts`：十种本地合成音；首 50ms 能量校准，单音峰值上限 0.8。旧版本固定 0.24 主增益已移除。
 - `src/storage.ts`：写入 `metronome.settings.v2`；仅 v2 不存在时迁移合法 v1，保留原 v1 数据供回滚。
 - 窄屏使用原生 dialog 底部面板，宽屏使用持久侧栏；断点与交互细则见 [V1.1 设计](V1.1_DESIGN.md)。

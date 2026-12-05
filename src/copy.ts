@@ -31,7 +31,7 @@ export const help = [
   ],
   [
     'What are subdivisions?',
-    'Subdivisions add pulses within each beat. Triplets divide a beat into three equal parts. Dotted patterns divide the beat into long and short parts. The main tempo stays the same.',
+    'Subdivisions add pulses within each beat. Triplets divide a beat into three equal parts. Dotted patterns divide the beat into long and short parts. The first beat of each bar or shared cycle sounds higher. Subdivisions keep their usual sound, even when the first beat is silent.',
   ],
   [
     'How does 3:2 work?',

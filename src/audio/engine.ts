@@ -127,7 +127,7 @@ export class AudioEngine {
     try {
       for (const event of this.timeline.events(Math.max(this.cursor, now), now + SCHEDULE_AHEAD)) {
         if (!event.gain) continue;
-        this.voice(event.sound, event.gain, event.time, event.track);
+        this.voice(event.sound, event.gain, event.time, event.track, event.isDownbeat);
       }
       this.cursor = now + SCHEDULE_AHEAD;
       this.timeline.prune(now);
@@ -136,10 +136,11 @@ export class AudioEngine {
       this.state('error', 'Audio was interrupted. Select Start to begin again.');
     }
   }
-  private voice(sound: Sound, volume: number, time: number, track: 'A' | 'B') {
+  private voice(sound: Sound, volume: number, time: number, track: 'A' | 'B', isDownbeat = false) {
     const node = this.context!.createBufferSource(),
       gain = this.context!.createGain();
     node.buffer = this.buffers![sound];
+    node.playbackRate.value = isDownbeat ? 1.5 : 1;
     gain.gain.value = volume;
     node.connect(gain);
     gain.connect(this.tracks![track]);
