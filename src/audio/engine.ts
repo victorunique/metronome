@@ -1,7 +1,7 @@
 import { type Settings, type Sound } from '../model';
 import { Timeline, visualPosition } from '../rhythm';
 import { soundBuffers } from './sounds';
-import { createOutput } from './output';
+import { createOutput, inputGain } from './output';
 // A 200ms horizon tolerates short main-thread stalls while audio keeps accurate time.
 // Updates still cancel/reschedule future nodes at their original musical boundary.
 const SCHEDULE_AHEAD = 0.2;
@@ -13,6 +13,7 @@ export class AudioEngine {
   timeline: Timeline | null = null;
   status: Status = 'stopped';
   private buffers: Record<Sound, AudioBuffer> | null = null;
+  private headroom: GainNode | null = null;
   private master: GainNode | null = null;
   private tracks: { A: GainNode; B: GainNode } | null = null;
   private voices = new Set<Voice>();
@@ -34,6 +35,7 @@ export class AudioEngine {
       this.buffers = soundBuffers(this.context);
       const output = createOutput(this.context);
       this.master = output.master;
+      this.headroom = output.headroom;
       this.tracks = output.tracks;
       this.context.onstatechange = () => {
         if (this.status === 'playing' && this.context?.state !== 'running')
@@ -94,8 +96,9 @@ export class AudioEngine {
     node.gain.linearRampToValueAtTime(value, now + 0.005);
   }
   private mix(s: Settings) {
-    if (!this.master || !this.tracks || !this.context) return;
+    if (!this.master || !this.headroom || !this.tracks || !this.context) return;
     const now = this.context.currentTime;
+    this.ramp(this.headroom, inputGain(s.masterVolume), now);
     this.ramp(this.master, s.masterMuted ? 0 : s.masterVolume, now);
     for (const id of ['A', 'B'] as const) {
       const track = s.polyrhythm[id === 'A' ? 'trackA' : 'trackB'];

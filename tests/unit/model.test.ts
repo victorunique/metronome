@@ -26,7 +26,7 @@ describe('F02–F11 settings contracts', () => {
     null,
     [],
     {},
-    { ...defaults(), schemaVersion: 3 },
+    { ...defaults(), schemaVersion: 4 },
     { ...defaults(), tempoBpm: 0 },
     { ...defaults(), masterVolume: NaN },
     { ...defaults(), theme: 'bad' },

@@ -39,7 +39,7 @@ export type Sound = (typeof SOUNDS)[number];
 export type Subdivision = keyof typeof SUBDIVISIONS;
 export type Track = { sound: Sound; volume: number; muted: boolean; levels: Level[] };
 export type Settings = {
-  schemaVersion: 2;
+  schemaVersion: 3;
   mode: 'metronome' | 'polyrhythm';
   tempoBpm: number;
   metronome: {
@@ -61,7 +61,7 @@ export type Settings = {
 export const defaultLevels = (n: number): Level[] =>
   Array.from({ length: n }, (_, i) => (i === 0 ? 'accent' : 'normal'));
 export const defaults = (): Settings => ({
-  schemaVersion: 2,
+  schemaVersion: 3,
   mode: 'metronome',
   tempoBpm: 120,
   metronome: { numerator: 4, denominator: 4, levels: defaultLevels(4), subdivision: 'none', sound: 'click' },
@@ -77,7 +77,7 @@ export const defaults = (): Settings => ({
   theme: 'system',
   reducedMotion: 'system',
   keyboardShortcuts: true,
-  keepScreenAwake: false,
+  keepScreenAwake: true,
 });
 export const integerInRange = (value: unknown, min: number, max: number): value is number =>
   typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max;
@@ -104,7 +104,7 @@ function track(x: unknown, n: number): Track | null {
 export function validateSettings(x: unknown): Settings | null {
   if (
     !record(x) ||
-    x.schemaVersion !== 2 ||
+    x.schemaVersion !== 3 ||
     !member(x.mode, ['metronome', 'polyrhythm']) ||
     !integerInRange(x.tempoBpm, 20, 300)
   )
@@ -136,7 +136,7 @@ export function validateSettings(x: unknown): Settings | null {
   )
     return null;
   return {
-    schemaVersion: 2,
+    schemaVersion: 3,
     mode: x.mode,
     tempoBpm: x.tempoBpm,
     metronome: {

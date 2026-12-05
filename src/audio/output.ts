@@ -10,13 +10,16 @@ export function protectionCurve(): Float32Array<ArrayBuffer> {
   // cancel in the linear region and cover sums up to eight full-scale voices.
   return Float32Array.from({ length: 65537 }, (_, i) => protectPeak(((i / 65536) * 2 - 1) * 8));
 }
+// Gain before the protection curve, including its 1/8 input scaling.
+export function inputGain(volume: number): number {
+  return (2 + 1.5 * Math.max(0, (volume - 0.6) / 0.4)) / 8;
+}
 export function createOutput(context: BaseAudioContext) {
   const master = context.createGain();
   const tracks = { A: context.createGain(), B: context.createGain() };
   const headroom = context.createGain();
   const protection = context.createWaveShaper();
-  // Combine the 2× mix boost with the 1/8 WaveShaper input scaling.
-  headroom.gain.value = 2 / 8;
+  headroom.gain.value = inputGain(0);
   protection.curve = protectionCurve();
   protection.oversample = 'none';
   tracks.A.connect(headroom);
@@ -24,5 +27,5 @@ export function createOutput(context: BaseAudioContext) {
   headroom.connect(protection);
   protection.connect(master);
   master.connect(context.destination);
-  return { master, tracks };
+  return { master, tracks, headroom };
 }

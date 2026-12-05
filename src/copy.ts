@@ -43,7 +43,7 @@ export const help = [
   ],
   [
     'Can I use it in the background?',
-    'Keep the page visible during practice. Playback stops when you leave the page. If available, Keep screen awake can help prevent the screen from dimming while you practise.',
+    'Keep screen awake asks your device to keep the screen on while you practise. You can turn it off in Settings. Locking your phone or switching apps stops playback.',
   ],
   [
     'Can I use it offline?',

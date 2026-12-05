@@ -289,7 +289,7 @@ describe('V1.1 loudness and peak protection', () => {
               index = Math.floor(position),
               fraction = position - index;
             mixed[start + i] +=
-              2 * e.gain * (wave[index] * (1 - fraction) + (wave[index + 1] ?? 0) * fraction);
+              3.5 * e.gain * (wave[index] * (1 - fraction) + (wave[index + 1] ?? 0) * fraction);
           }
         }
         expect(

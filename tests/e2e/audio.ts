@@ -37,9 +37,13 @@ export async function instrumentAudio(page: Page) {
 /** Clone the actual browser-created graph, including gain and protection curves.
  * We snapshot stable volume values during playback; the 5ms start ramp is omitted.
  */
-export async function renderActualGraph(page: Page, limit = 1000, baselineV11 = false) {
+export async function renderActualGraph(
+  page: Page,
+  limit = 1000,
+  baseline: 'current' | 'v1.1' | 'fixed-2x' = 'current',
+) {
   return page.evaluate(
-    async ({ limit, baselineV11 }) => {
+    async ({ limit, baseline }) => {
       const w = window as any,
         records = w.__audio.slice(0, limit) as { node: AudioBufferSourceNode; time: number }[];
       const context = records[0].node.context,
@@ -55,7 +59,8 @@ export async function renderActualGraph(page: Page, limit = 1000, baselineV11 = 
             const n = offline.createGain();
             // V1.1 used 1/8 before the same protection curve and unity playback rate.
             const feedsProtection = edges.some(([from, to]) => from === node && to instanceof WaveShaperNode);
-            n.gain.value = baselineV11 && feedsProtection ? 1 / 8 : node.gain.value;
+            n.gain.value =
+              feedsProtection && baseline !== 'current' ? (baseline === 'v1.1' ? 1 : 2) / 8 : node.gain.value;
             nodes.set(node, n);
           } else if (node instanceof WaveShaperNode) {
             const n = offline.createWaveShaper();
@@ -65,7 +70,7 @@ export async function renderActualGraph(page: Page, limit = 1000, baselineV11 = 
           } else if (node instanceof AudioBufferSourceNode) {
             const n = offline.createBufferSource();
             n.buffer = node.buffer;
-            n.playbackRate.value = baselineV11 ? 1 : node.playbackRate.value;
+            n.playbackRate.value = baseline === 'v1.1' ? 1 : node.playbackRate.value;
             nodes.set(node, n);
           }
         }
@@ -96,7 +101,7 @@ export async function renderActualGraph(page: Page, limit = 1000, baselineV11 = 
         gains: [...nodes.keys()].filter((n) => n instanceof GainNode).map((n) => (n as GainNode).gain.value),
       };
     },
-    { limit, baselineV11 },
+    { limit, baseline },
   );
 }
 export async function renderLegacyClick(page: Page, limit = 1000) {

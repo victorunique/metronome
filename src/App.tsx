@@ -114,7 +114,9 @@ export default function App() {
     tapTimer.current = setTimeout(resetTap, 4000);
   };
   const [pending, setPending] = useState('');
-  const [wake] = useState(() => new WakeManager(() => navigator.wakeLock.request('screen'), setWarning));
+  const [wakeWarning, setWakeWarning] = useState('');
+  const wakeSupported = typeof navigator.wakeLock?.request === 'function';
+  const [wake] = useState(() => new WakeManager(() => navigator.wakeLock.request('screen'), setWakeWarning));
   const dark = useMedia('(prefers-color-scheme: dark)'),
     prefersReduced = useMedia('(prefers-reduced-motion: reduce)');
   const reduced = settings.reducedMotion === 'on' || (settings.reducedMotion === 'system' && prefersReduced);
@@ -156,11 +158,12 @@ export default function App() {
     };
   }, [engine]);
   useEffect(() => {
-    void wake.set(settings.keepScreenAwake && running && !document.hidden);
+    setWakeWarning('');
+    void wake.set(wakeSupported && settings.keepScreenAwake && running && !document.hidden);
     return () => {
       void wake.set(false);
     };
-  }, [wake, settings.keepScreenAwake, running]);
+  }, [wake, wakeSupported, settings.keepScreenAwake, running]);
   useEffect(() => {
     document.documentElement.dataset.theme =
       settings.theme === 'system' ? (dark ? 'dark' : 'light') : settings.theme;
@@ -334,10 +337,10 @@ export default function App() {
         label="Keep screen awake"
         checked={settings.keepScreenAwake}
         onChange={(v) => patch({ keepScreenAwake: v })}
-        disabled={!('wakeLock' in navigator)}
+        disabled={!wakeSupported}
       />
       <p className="micro">
-        {'wakeLock' in navigator
+        {wakeSupported
           ? 'Keep the screen awake during playback, where supported.'
           : 'Keeping the screen awake is not supported in this browser.'}
       </p>
@@ -669,6 +672,20 @@ export default function App() {
             {!supported && <p className="message error">Audio playback is not supported in this browser.</p>}
             {notice.message && <p className="message">{notice.message}</p>}
             {silenceReason(settings) && <p className="message">{silenceReason(settings)}</p>}
+            {running && settings.keepScreenAwake && (wakeWarning || !wakeSupported) && (
+              <p className="message">
+                {wakeSupported ? wakeWarning : 'This browser cannot prevent automatic screen locking.'}
+                {wakeSupported && (
+                  <button
+                    onClick={() => {
+                      if (!document.hidden) void wake.set(true);
+                    }}
+                  >
+                    Retry screen wake lock
+                  </button>
+                )}
+              </p>
+            )}
             {warning && (
               <p className="message">
                 {warning}

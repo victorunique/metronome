@@ -197,7 +197,7 @@ it('F14 wake lock follows playback', async () => {
   Object.defineProperty(navigator, 'wakeLock', { value: { request }, configurable: true });
   const u = mount();
   await click(u, 'Settings');
-  await u.click(screen.getByRole('switch', { name: 'Keep screen awake' }));
+  expect(screen.getByRole('switch', { name: 'Keep screen awake' })).toBeChecked();
   await done(u);
   await click(u, 'Start');
   await waitFor(() => expect(request).toHaveBeenCalled());
@@ -232,4 +232,29 @@ it('V1.1 muted selected track disables preview and the panel can stop playback',
   await sound(u);
   await u.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Stop' }));
   expect(within(screen.getByRole('dialog')).queryByRole('button', { name: 'Stop' })).toBeNull();
+});
+
+it('retries a rejected or released wake lock during the same playback session', async () => {
+  let systemRelease = () => {};
+  const request = vi
+    .fn(async () => ({
+      release: vi.fn(),
+      addEventListener: (_type: string, handler: () => void) => {
+        systemRelease = handler;
+      },
+    }))
+    .mockRejectedValueOnce(Error());
+  Object.defineProperty(navigator, 'wakeLock', { value: { request }, configurable: true });
+  try {
+    const u = mount();
+    await click(u, 'Start');
+    await click(u, 'Retry screen wake lock');
+    expect(screen.queryByRole('button', { name: 'Retry screen wake lock' })).toBeNull();
+    act(() => systemRelease());
+    await click(u, 'Retry screen wake lock');
+    expect(request).toHaveBeenCalledTimes(3);
+    await click(u, 'Stop');
+  } finally {
+    delete (navigator as any).wakeLock;
+  }
 });

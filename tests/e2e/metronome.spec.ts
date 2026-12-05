@@ -110,7 +110,7 @@ test('all ten rhythm patterns and ten sounds select, preview and persist', async
   await expect
     .poll(() =>
       page.evaluate(
-        () => JSON.parse(localStorage.getItem('metronome.settings.v2') ?? 'null')?.metronome?.sound,
+        () => JSON.parse(localStorage.getItem('metronome.settings.v3') ?? 'null')?.metronome?.sound,
       ),
     )
     .toBe('beep');
@@ -119,7 +119,7 @@ test('all ten rhythm patterns and ten sounds select, preview and persist', async
   await expect
     .poll(() =>
       page.evaluate(
-        () => JSON.parse(localStorage.getItem('metronome.settings.v2') ?? 'null')?.metronome?.subdivision,
+        () => JSON.parse(localStorage.getItem('metronome.settings.v3') ?? 'null')?.metronome?.subdivision,
       ),
     )
     .toBe('triplets-rest-2');
@@ -172,7 +172,7 @@ test('real Web Audio triplets render through the complete calibrated protected g
   expect(result.peak).toBeGreaterThan(0.3);
   expect(result.peak).toBeLessThanOrEqual(0.951);
   expect(result.rms).toBeGreaterThan(0.01);
-  const previous = await renderActualGraph(page, 6, true);
+  const previous = await renderActualGraph(page, 6, 'v1.1');
   // A subdivision stays in the linear range in both versions.
   const subdivisionGain = Math.sqrt(result.hitEnergy[1] / previous.hitEnergy[1]);
   expect(subdivisionGain).toBeCloseTo(2, 3);
@@ -284,7 +284,7 @@ test('loaded application stays usable offline and recovers corrupted storage', a
   await expect(button(page, 'Stop')).toBeVisible();
   await button(page, 'Stop').click();
   await context.setOffline(false);
-  await page.addInitScript(() => localStorage.setItem('metronome.settings.v2', 'broken'));
+  await page.addInitScript(() => localStorage.setItem('metronome.settings.v3', 'broken'));
   await page.reload();
   await expect(page.getByText(/Saved settings couldn't be restored/)).toBeVisible();
 });
@@ -377,16 +377,16 @@ test('v1 preferences migrate without losing volume, voices or rollback data', as
   const old = { ...defaults(), schemaVersion: 1, tempoBpm: 155, masterVolume: 0.83 };
   old.metronome.sound = 'cowbell';
   await page.addInitScript((old) => {
-    localStorage.removeItem('metronome.settings.v2');
+    localStorage.removeItem('metronome.settings.v3');
     localStorage.setItem('metronome.settings.v1', JSON.stringify(old));
   }, old);
   await page.reload();
   await expect(page.getByLabel('Tempo in beats per minute')).toHaveValue('155');
   await expect
     .poll(() =>
-      page.evaluate(() => JSON.parse(localStorage.getItem('metronome.settings.v2') ?? 'null')?.schemaVersion),
+      page.evaluate(() => JSON.parse(localStorage.getItem('metronome.settings.v3') ?? 'null')?.schemaVersion),
     )
-    .toBe(2);
+    .toBe(3);
   const p = await panel(page, 'sound');
   await expect(p.getByLabel('Master volume')).toHaveValue('83');
   await expect(p.getByRole('button', { name: 'Cowbell', exact: true })).toHaveAttribute(
@@ -463,4 +463,33 @@ test('dense 1:12 mix at maximum volume passes through actual peak protection', a
     contentType: 'application/json',
   });
   await button(page, 'Stop').click();
+});
+
+test('upper volume range raises the full-bar Click RMS', async ({ page }, info) => {
+  await button(page, 'Start').click();
+  await expect.poll(() => page.evaluate(() => (window as any).__audio.length)).toBeGreaterThanOrEqual(4);
+  const p = await panel(page, 'sound');
+  let lastRms = 0;
+  const measurements = [];
+  for (const volume of [30, 60, 80, 100]) {
+    await p.getByLabel('Master volume').fill(String(volume));
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const w = window as any;
+          return w.__edges.find(([, to]: AudioNode[]) => to === w.__contexts[0].destination)[0].gain.value;
+        }),
+      )
+      .toBeCloseTo(volume / 100, 4);
+    const current = await renderActualGraph(page, 4);
+    const previous = await renderActualGraph(page, 4, 'fixed-2x');
+    const boostDb = 20 * Math.log10(current.rms / previous.rms);
+    measurements.push({ volume, rms: current.rms, previousRms: previous.rms, boostDb, peak: current.peak });
+    if (volume <= 60) expect(boostDb).toBeCloseTo(0, 4);
+    if (volume === 100) expect(boostDb).toBeGreaterThanOrEqual(3);
+    expect(current.rms).toBeGreaterThan(lastRms);
+    expect(current.peak).toBeLessThanOrEqual(0.951);
+    lastRms = current.rms;
+  }
+  await info.attach('upper-volume', { body: JSON.stringify(measurements), contentType: 'application/json' });
 });

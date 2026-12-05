@@ -39,3 +39,30 @@ it('F14 degrades on rejection without breaking audio', async () => {
   await wake.set(true);
   expect(report).toHaveBeenCalledWith("This browser couldn't keep the screen awake.");
 });
+
+it('coalesces pending requests and releases only the stale lock after a rapid restart', async () => {
+  const old = { release: vi.fn(), addEventListener: vi.fn() };
+  const current = { release: vi.fn(), addEventListener: vi.fn() };
+  let resolve!: (s: typeof old) => void;
+  const request = vi
+    .fn()
+    .mockImplementationOnce(
+      () =>
+        new Promise((r) => {
+          resolve = r;
+        }),
+    )
+    .mockResolvedValue(current);
+  const wake = new WakeManager(request, vi.fn());
+  const first = wake.set(true);
+  await wake.set(true);
+  expect(request).toHaveBeenCalledTimes(1);
+  await wake.set(false);
+  await wake.set(true);
+  resolve(old);
+  await first;
+  expect(old.release).toHaveBeenCalledOnce();
+  expect(current.release).not.toHaveBeenCalled();
+  await wake.set(false);
+  expect(current.release).toHaveBeenCalledOnce();
+});
