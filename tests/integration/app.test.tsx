@@ -248,10 +248,10 @@ it('retries a rejected or released wake lock during the same playback session', 
   try {
     const u = mount();
     await click(u, 'Start');
-    await click(u, 'Retry screen wake lock');
-    expect(screen.queryByRole('button', { name: 'Retry screen wake lock' })).toBeNull();
+    await u.click(await screen.findByRole('button', { name: 'Retry screen wake lock' }));
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Retry screen wake lock' })).toBeNull());
     act(() => systemRelease());
-    await click(u, 'Retry screen wake lock');
+    await u.click(await screen.findByRole('button', { name: 'Retry screen wake lock' }));
     expect(request).toHaveBeenCalledTimes(3);
     await click(u, 'Stop');
   } finally {
